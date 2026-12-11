@@ -21,11 +21,7 @@
     --blue: #38bdf8;
     --green: #4ade80;
     --danger: #f87171;
-    --font-scale: 1;
   }
-
-  html.scale-lg { --font-scale: 1.18; }
-  html.scale-xl { --font-scale: 1.36; }
 
   * { box-sizing: border-box; }
   body {
@@ -33,7 +29,7 @@
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg);
     color: var(--text);
-    font-size: calc(16px * var(--font-scale));
+    font-size: 16px;
     line-height: 1.45;
     padding-bottom: 5rem;
   }
@@ -57,7 +53,7 @@
     align-items: center;
     gap: 0.5rem;
     font-weight: 800;
-    font-size: 1.25em;
+    font-size: 1.25rem;
     letter-spacing: 0.02em;
   }
   .brand span.badge {
@@ -73,7 +69,7 @@
   .header-controls {
     display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.45rem;
     flex-wrap: wrap;
   }
 
@@ -83,7 +79,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 0.5rem 0.8rem;
-    font-size: 0.9em;
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
     display: inline-flex;
@@ -104,12 +100,6 @@
     background: rgba(248, 113, 113, 0.15);
     color: var(--danger);
     border-color: var(--danger);
-  }
-  button.size-btn.active {
-    background: var(--blue);
-    color: #0f172a;
-    border-color: var(--blue);
-    font-weight: 800;
   }
 
   nav.tabs {
@@ -156,7 +146,7 @@
     color: var(--text);
     padding: 0.55rem 0.85rem;
     border-radius: 8px;
-    font-size: 0.95em;
+    font-size: 0.95rem;
     min-height: 42px;
   }
 
@@ -197,7 +187,7 @@
     color: var(--accent);
     padding: 0.2rem 0.6rem;
     border-radius: 999px;
-    font-size: 0.78em;
+    font-size: 0.78rem;
     font-weight: 800;
   }
   .loco-card-body {
@@ -208,7 +198,7 @@
     gap: 0.4rem;
   }
   .loco-title {
-    font-size: 1.25em;
+    font-size: 1.25rem;
     font-weight: 800;
     margin: 0;
     display: flex;
@@ -218,10 +208,10 @@
   .loco-sub {
     color: var(--blue);
     font-weight: 600;
-    font-size: 0.9em;
+    font-size: 0.9rem;
   }
   .loco-meta {
-    font-size: 0.85em;
+    font-size: 0.85rem;
     color: var(--text-muted);
   }
   .loco-actions {
@@ -282,7 +272,7 @@
   table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 0.9em;
+    font-size: 0.9rem;
   }
   th, td {
     padding: 0.65rem 0.75rem;
@@ -326,7 +316,7 @@
     padding-bottom: 0.6rem;
     margin-bottom: 1rem;
   }
-  .modal-header h2 { margin: 0; font-size: 1.25em; }
+  .modal-header h2 { margin: 0; font-size: 1.25rem; }
   .form-grid {
     display: grid;
     grid-template-columns: 1fr;
@@ -339,7 +329,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
-    font-size: 0.88em;
+    font-size: 0.88rem;
     font-weight: 600;
     color: var(--text-muted);
   }
@@ -349,7 +339,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     padding: 0.55rem 0.7rem;
-    font-size: 1em;
+    font-size: 1rem;
     font-family: inherit;
     width: 100%;
   }
@@ -396,7 +386,7 @@
     padding: 0.6rem 0.85rem;
     border-radius: 8px;
     margin-bottom: 1rem;
-    font-size: 0.9em;
+    font-size: 0.9rem;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -413,9 +403,11 @@
     <span class="badge">Trackside</span>
   </div>
   <div class="header-controls">
-    <button type="button" class="size-btn active" data-scale="normal" title="Normal Text">A</button>
-    <button type="button" class="size-btn" data-scale="lg" title="Large Text">A+</button>
-    <button type="button" class="size-btn" data-scale="xl" title="Extra Large Outdoor Text">A++</button>
+    <button type="button" id="btnHeaderExport" title="Export JSON Backup">Export JSON</button>
+    <label class="btn" style="cursor:pointer; margin:0; flex-direction:row;" title="Import JSON Backup">
+      Import JSON
+      <input type="file" id="headerImportJson" accept=".json,application/json" style="display:none;">
+    </label>
     <button type="button" class="primary" id="btnNewSighting">+ Log Catch</button>
   </div>
 </header>
@@ -450,7 +442,7 @@
   <!-- TAB 3: EDITABLE SIGHTINGS TABLE -->
   <section id="tab-table" style="display:none;">
     <div class="toolbar">
-      <span style="color:var(--text-muted);font-size:0.9em;">Review, edit, or delete logged sightings on PC or mobile.</span>
+      <span style="color:var(--text-muted);font-size:0.9rem;">Review, edit, or delete logged sightings on PC or mobile.</span>
       <button type="button" id="btnExportCsv">Export CSV</button>
     </div>
     <div class="table-wrap">
@@ -477,7 +469,7 @@
       <h2 style="margin-top:0;">Phone ↔ PC Sync & Backup</h2>
       <p style="color:var(--text-muted);">
         All photos, roster specs, and GPS sightings are stored locally in this browser's IndexedDB.
-        Export a single <strong>.json</strong> file after railfanning to transfer your photos and sightings between your phone and PC without duplicates.
+        Use <strong>Export JSON</strong> and <strong>Import JSON</strong> (here or right in the top bar) to transfer your photos and sightings between your phone and PC without duplicates.
       </p>
       <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin:1rem 0;">
         <button type="button" class="primary" id="btnExportJson">Export Full Backup (.json)</button>
@@ -486,7 +478,7 @@
           <input type="file" id="fileImportJson" accept=".json,application/json" style="display:none;">
         </label>
       </div>
-      <div id="syncStats" style="font-size:0.9em; color:var(--blue);"></div>
+      <div id="syncStats" style="font-size:0.9rem; color:var(--blue);"></div>
     </div>
   </section>
 </main>
@@ -599,7 +591,7 @@
     <div class="lookup-links" id="lLookupLinks"></div>
 
     <div>
-      <h3 style="margin:0.75rem 0 0.4rem 0; font-size:1em; color:var(--blue);">All Sighting Photos for This Unit</h3>
+      <h3 style="margin:0.75rem 0 0.4rem 0; font-size:1rem; color:var(--blue);">All Sighting Photos for This Unit</h3>
       <div id="lGalleryStrip" class="photo-strip"></div>
     </div>
 
@@ -693,15 +685,6 @@ function dbDelete(storeName, key) {
   });
 }
 
-function dbClear(storeName) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, 'readwrite');
-    const req = tx.objectStore(storeName).clear();
-    req.onsuccess = () => resolve();
-    req.onerror = () => reject(req.error);
-  });
-}
-
 async function seedIfEmpty() {
   const roster = await dbGetAll('roster');
   const sightings = await dbGetAll('sightings');
@@ -788,7 +771,6 @@ async function renderAll() {
 
   filteredRoster.forEach(unit => {
     const unitSightings = sightings.filter(s => s.unitId === unit.unitId);
-    // Find best display photo: primaryPhoto if real, else first real photo from any sighting, else placeholder
     let displayImg = unit.primaryPhoto;
     if (isPlaceholderImage(displayImg)) {
       const realFromSighting = unitSightings.flatMap(s => s.photos || []).find(p => !isPlaceholderImage(p));
@@ -826,7 +808,6 @@ async function renderAll() {
 
   filteredSightings.forEach(s => {
     const unit = roster.find(r => r.unitId === s.unitId);
-    // If sighting still holds placeholder but roster unit has a real primary photo, use it
     let photos = (s.photos && s.photos.length) ? [...s.photos] : [];
     if ((photos.length === 0 || photos.every(isPlaceholderImage)) && unit && !isPlaceholderImage(unit.primaryPhoto)) {
       photos = [unit.primaryPhoto];
@@ -856,7 +837,7 @@ async function renderAll() {
       <div>
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap;">
           <div>
-            <h3 style="margin:0; font-size:1.25em;">${s.unitId}</h3>
+            <h3 style="margin:0; font-size:1.25rem;">${s.unitId}</h3>
             <div style="color:var(--blue); font-weight:600;">${s.dateTime ? s.dateTime.replace('T', ' ') : ''} • ${s.activity || ''}</div>
           </div>
           <div style="display:flex; gap:0.4rem;">
@@ -999,7 +980,6 @@ async function openLocoModal(unitId) {
     <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}+train">YouTube Videos</a>
   `;
 
-  // Collect all photos across primary + all sightings (excluding placeholders if real photos exist)
   const allPhotos = [displayPrimary, ...unitSightings.flatMap(s => s.photos || [])];
   const realPhotos = [...new Set(allPhotos.filter(p => !isPlaceholderImage(p)))];
   const galleryPhotos = realPhotos.length > 0 ? realPhotos : [displayPrimary];
@@ -1010,29 +990,85 @@ async function openLocoModal(unitId) {
   document.getElementById('locoModal').showModal();
 }
 
-// Event Listeners
+async function handleExportJson() {
+  const roster = await dbGetAll('roster');
+  const sightings = await dbGetAll('sightings');
+  const payload = {
+    app: 'LocoDex',
+    version: 2,
+    exportedAt: new Date().toISOString(),
+    roster,
+    sightings
+  };
+  const jsonStr = JSON.stringify(payload);
+  const blob = new Blob([jsonStr], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateTag = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `locodex-backup-${dateTag}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+
+  const photoCount = roster.filter(r => !isPlaceholderImage(r.primaryPhoto)).length +
+    sightings.reduce((sum, s) => sum + (s.photos || []).filter(p => !isPlaceholderImage(p)).length, 0);
+  showStatus(`Exported ${roster.length} locomotive(s), ${sightings.length} sighting(s), and ${photoCount} real photo(s).`);
+}
+
+async function handleImportJsonFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const data = JSON.parse(text);
+    const incomingRoster = Array.isArray(data.roster) ? data.roster : [];
+    const incomingSightings = Array.isArray(data.sightings) ? data.sightings : [];
+
+    if (incomingRoster.length === 0 && incomingSightings.length === 0) {
+      alert('This backup file appears empty.');
+      return;
+    }
+
+    const existingRoster = await dbGetAll('roster');
+    for (const r of existingRoster) {
+      if (r.isSeed && isPlaceholderImage(r.primaryPhoto)) {
+        await dbDelete('roster', r.unitId);
+      }
+    }
+    const existingSightings = await dbGetAll('sightings');
+    for (const s of existingSightings) {
+      if (s.isSeed && (!s.photos || s.photos.every(isPlaceholderImage))) {
+        await dbDelete('sightings', s.id);
+      }
+    }
+
+    for (const r of incomingRoster) {
+      await dbPut('roster', { ...r, isSeed: false });
+    }
+
+    for (const s of incomingSightings) {
+      const matchingUnit = incomingRoster.find(r => r.unitId === s.unitId);
+      let photos = Array.isArray(s.photos) ? [...s.photos] : [];
+      if ((photos.length === 0 || photos.every(isPlaceholderImage)) && matchingUnit && !isPlaceholderImage(matchingUnit.primaryPhoto)) {
+        photos = [matchingUnit.primaryPhoto];
+      }
+      await dbPut('sightings', { ...s, photos, isSeed: false });
+    }
+
+    await renderAll();
+    const photoCount = incomingRoster.filter(r => !isPlaceholderImage(r.primaryPhoto)).length +
+      incomingSightings.reduce((sum, s) => sum + (s.photos || []).filter(p => !isPlaceholderImage(p)).length, 0);
+    showStatus(`Imported ${incomingRoster.length} locomotive(s), ${incomingSightings.length} sighting(s), and ${photoCount} photo(s).`);
+  } catch (err) {
+    alert('Could not read backup file: ' + err.message);
+  }
+}
+
 document.addEventListener('DOMContentLoaded', async () => {
   await openDB();
   await seedIfEmpty();
   await renderAll();
-
-  // Text Size Toggle
-  const savedScale = localStorage.getItem('locodex_scale') || 'normal';
-  applyScale(savedScale);
-  document.querySelectorAll('.size-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const sc = btn.dataset.scale;
-      localStorage.setItem('locodex_scale', sc);
-      applyScale(sc);
-    });
-  });
-
-  function applyScale(sc) {
-    document.documentElement.classList.remove('scale-lg', 'scale-xl');
-    if (sc === 'lg') document.documentElement.classList.add('scale-lg');
-    if (sc === 'xl') document.documentElement.classList.add('scale-xl');
-    document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b.dataset.scale === sc));
-  }
 
   // Navigation Tabs
   document.querySelectorAll('nav.tabs button').forEach(btn => {
@@ -1051,6 +1087,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnNewSighting').addEventListener('click', () => openSightingModal());
   document.getElementById('btnAddLoco').addEventListener('click', () => openSightingModal());
   document.getElementById('btnGrabGps').addEventListener('click', fillCurrentGps);
+
+  // Header & Sync Tab Export/Import Wiring
+  document.getElementById('btnHeaderExport').addEventListener('click', handleExportJson);
+  document.getElementById('btnExportJson').addEventListener('click', handleExportJson);
+
+  document.getElementById('headerImportJson').addEventListener('change', async (e) => {
+    await handleImportJsonFile(e.target.files && e.target.files[0]);
+    e.target.value = '';
+  });
+  document.getElementById('fileImportJson').addEventListener('change', async (e) => {
+    await handleImportJsonFile(e.target.files && e.target.files[0]);
+    e.target.value = '';
+  });
 
   // Delegated clicks for Roster & Sightings
   document.body.addEventListener('click', async (e) => {
@@ -1084,7 +1133,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('sPhotoInput').addEventListener('change', async (e) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
-    // Remove placeholder if adding real photos
     currentSightingPhotos = currentSightingPhotos.filter(p => !isPlaceholderImage(p));
     for (const f of files) {
       const compressed = await compressImage(f);
@@ -1123,7 +1171,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
     await dbPut('sightings', sightingRecord);
 
-    // Ensure Roster entry exists and upgrade its primary photo if it was still a placeholder
     const roster = await dbGetAll('roster');
     let unit = roster.find(r => r.unitId === unitId);
     const firstReal = photosToSave.find(p => !isPlaceholderImage(p));
@@ -1182,7 +1229,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     unit.isSeed = false;
     await dbPut('roster', unit);
 
-    // Also update any sighting for this unit that still has only placeholder images
     if (!isPlaceholderImage(currentPrimaryPhoto)) {
       const sightings = await dbGetAll('sightings');
       for (const s of sightings) {
@@ -1205,89 +1251,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       await dbDelete('roster', unitId);
       document.getElementById('locoModal').close();
       await renderAll();
-    }
-  });
-
-  // EXPORT JSON BACKUP (Bundles all roster & sighting photos cleanly)
-  document.getElementById('btnExportJson').addEventListener('click', async () => {
-    const roster = await dbGetAll('roster');
-    const sightings = await dbGetAll('sightings');
-    const payload = {
-      app: 'LocoDex',
-      version: 2,
-      exportedAt: new Date().toISOString(),
-      roster,
-      sightings
-    };
-    const jsonStr = JSON.stringify(payload);
-    const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const dateTag = new Date().toISOString().slice(0, 10);
-    a.href = url;
-    a.download = `locodex-backup-${dateTag}.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-
-    const photoCount = roster.filter(r => !isPlaceholderImage(r.primaryPhoto)).length +
-      sightings.reduce((sum, s) => sum + (s.photos || []).filter(p => !isPlaceholderImage(p)).length, 0);
-    showStatus(`Exported ${roster.length} locomotive(s), ${sightings.length} sighting(s), and ${photoCount} real photo(s).`);
-  });
-
-  // IMPORT JSON BACKUP (Replaces seed placeholders & merges cleanly)
-  document.getElementById('fileImportJson').addEventListener('change', async (e) => {
-    const file = e.target.files && e.target.files[0];
-    if (!file) return;
-    try {
-      const text = await file.text();
-      const data = JSON.parse(text);
-      const incomingRoster = Array.isArray(data.roster) ? data.roster : [];
-      const incomingSightings = Array.isArray(data.sightings) ? data.sightings : [];
-
-      if (incomingRoster.length === 0 && incomingSightings.length === 0) {
-        alert('This backup file appears empty.');
-        return;
-      }
-
-      // Remove untouched default seed records before merging imported data
-      const existingRoster = await dbGetAll('roster');
-      for (const r of existingRoster) {
-        if (r.isSeed && isPlaceholderImage(r.primaryPhoto)) {
-          await dbDelete('roster', r.unitId);
-        }
-      }
-      const existingSightings = await dbGetAll('sightings');
-      for (const s of existingSightings) {
-        if (s.isSeed && (!s.photos || s.photos.every(isPlaceholderImage))) {
-          await dbDelete('sightings', s.id);
-        }
-      }
-
-      // Upsert imported roster
-      for (const r of incomingRoster) {
-        await dbPut('roster', { ...r, isSeed: false });
-      }
-
-      // Upsert imported sightings (and ensure sighting photos inherit real primary photo if needed)
-      for (const s of incomingSightings) {
-        const matchingUnit = incomingRoster.find(r => r.unitId === s.unitId);
-        let photos = Array.isArray(s.photos) ? [...s.photos] : [];
-        if ((photos.length === 0 || photos.every(isPlaceholderImage)) && matchingUnit && !isPlaceholderImage(matchingUnit.primaryPhoto)) {
-          photos = [matchingUnit.primaryPhoto];
-        }
-        await dbPut('sightings', { ...s, photos, isSeed: false });
-      }
-
-      await renderAll();
-      const photoCount = incomingRoster.filter(r => !isPlaceholderImage(r.primaryPhoto)).length +
-        incomingSightings.reduce((sum, s) => sum + (s.photos || []).filter(p => !isPlaceholderImage(p)).length, 0);
-      showStatus(`Imported ${incomingRoster.length} locomotive(s), ${incomingSightings.length} sighting(s), and ${photoCount} photo(s).`);
-    } catch (err) {
-      alert('Could not read backup file: ' + err.message);
-    } finally {
-      e.target.value = '';
     }
   });
 
