@@ -1,2075 +1,1320 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>LocoDex — Photo-First Railfan Roster &amp; GPS Log</title>
-  <!-- Tailwind CSS for responsive layout & typography -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Leaflet.js for interactive OpenStreetMap GPS preview on GitHub Pages HTTPS -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-      background-color: #0b0f14;
-      color: #f8fafc;
-      overflow-x: hidden;
-    }
-    .font-mono-code {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    }
-    /* Ensure Leaflet map tiles stay beneath modals */
-    .leaflet-pane,
-    .leaflet-top,
-    .leaflet-bottom {
-      z-index: 10 !important;
-    }
-    .leaflet-container {
-      background: #111827;
-      font-family: inherit;
-    }
-    /* Custom scrollbar for desktop tables */
-    ::-webkit-scrollbar {
-      width: 8px;
-      height: 8px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #11161d;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #475569;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f172a">
+<title>LocoDex — Trackside Locomotive & Sighting Catalog</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --surface: #1e293b;
+    --surface-2: #334155;
+    --border: #475569;
+    --text: #f8fafc;
+    --text-muted: #cbd5e1;
+    --accent: #f97316;
+    --accent-hover: #ea580c;
+    --blue: #38bdf8;
+    --green: #4ade80;
+    --danger: #f87171;
+    --font-scale: 1;
+  }
+
+  html.scale-lg { --font-scale: 1.18; }
+  html.scale-xl { --font-scale: 1.36; }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: calc(16px * var(--font-scale));
+    line-height: 1.45;
+    padding-bottom: 5rem;
+  }
+
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #0f172a;
+    border-bottom: 2px solid var(--accent);
+    padding: 0.75rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-weight: 800;
+    font-size: 1.25em;
+    letter-spacing: 0.02em;
+  }
+  .brand span.badge {
+    background: var(--accent);
+    color: #0f172a;
+    font-size: 0.65em;
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-weight: 900;
+    text-transform: uppercase;
+  }
+
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  button, .btn {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.9em;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    text-decoration: none;
+    min-height: 40px;
+  }
+  button:hover, .btn:hover { filter: brightness(1.12); }
+  button.primary, .btn.primary {
+    background: var(--accent);
+    color: #0f172a;
+    border-color: var(--accent);
+    font-weight: 800;
+  }
+  button.danger {
+    background: rgba(248, 113, 113, 0.15);
+    color: var(--danger);
+    border-color: var(--danger);
+  }
+  button.size-btn.active {
+    background: var(--blue);
+    color: #0f172a;
+    border-color: var(--blue);
+    font-weight: 800;
+  }
+
+  nav.tabs {
+    display: flex;
+    background: #0f172a;
+    border-bottom: 1px solid var(--border);
+    padding: 0 0.5rem;
+    gap: 0.25rem;
+    overflow-x: auto;
+  }
+  nav.tabs button {
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    border-radius: 0;
+    padding: 0.75rem 1rem;
+    color: var(--text-muted);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  nav.tabs button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1rem;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+  .search-input {
+    flex: 1 1 240px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.55rem 0.85rem;
+    border-radius: 8px;
+    font-size: 0.95em;
+    min-height: 42px;
+  }
+
+  /* Roster Grid */
+  .roster-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 1rem;
+  }
+  .loco-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .loco-card-img-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: #0f172a;
+    cursor: pointer;
+    overflow: hidden;
+  }
+  .loco-card-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .sighting-pill {
+    position: absolute;
+    top: 0.6rem;
+    right: 0.6rem;
+    background: rgba(15, 23, 42, 0.88);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 0.2rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.78em;
+    font-weight: 800;
+  }
+  .loco-card-body {
+    padding: 0.9rem;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .loco-title {
+    font-size: 1.25em;
+    font-weight: 800;
+    margin: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .loco-sub {
+    color: var(--blue);
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  .loco-meta {
+    font-size: 0.85em;
+    color: var(--text-muted);
+  }
+  .loco-actions {
+    margin-top: auto;
+    padding-top: 0.6rem;
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .loco-actions button { flex: 1; }
+
+  /* Sightings Cards & Table */
+  .sighting-feed {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .sighting-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.9rem;
+  }
+  @media (min-width: 760px) {
+    .sighting-card { grid-template-columns: 280px 1fr; }
+  }
+  .photo-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    gap: 0.4rem;
+  }
+  .photo-strip img {
+    width: 100%;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+  }
+  .map-embed {
+    width: 100%;
+    height: 150px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-top: 0.5rem;
+  }
+
+  /* Editable Table */
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+  th, td {
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+  th {
+    background: #0f172a;
+    color: var(--blue);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  td img.thumb {
+    width: 76px;
+    height: 52px;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    cursor: pointer;
+    display: block;
+  }
+
+  /* Modals */
+  dialog {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    width: min(720px, 95vw);
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 1.2rem;
+  }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.78); }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .modal-header h2 { margin: 0; font-size: 1.25em; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.75rem;
+  }
+  @media (min-width: 600px) {
+    .form-grid.two-col { grid-template-columns: 1fr 1fr; }
+  }
+  label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.88em;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  input, select, textarea {
+    background: #0f172a;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.55rem 0.7rem;
+    font-size: 1em;
+    font-family: inherit;
+    width: 100%;
+  }
+  .preview-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.4rem;
+  }
+  .preview-item {
+    position: relative;
+    width: 96px;
+    height: 72px;
+  }
+  .preview-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+  }
+  .preview-item button {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    min-height: 24px;
+    width: 24px;
+    padding: 0;
+    border-radius: 50%;
+    background: var(--danger);
+    color: #0f172a;
+    font-weight: 900;
+  }
+  .lookup-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+  }
+  .status-banner {
+    background: rgba(56, 189, 248, 0.14);
+    border: 1px solid var(--blue);
+    color: var(--text);
+    padding: 0.6rem 0.85rem;
+    border-radius: 8px;
+    margin-bottom: 1rem;
+    font-size: 0.9em;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+</style>
 </head>
-<body class="min-h-screen flex flex-col selection:bg-amber-500 selection:text-slate-950">
+<body>
 
-  <!-- ========================================================================
-       TOP NAVIGATION HEADER & BACKUP CONTROLS
-       ======================================================================== -->
-  <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-800 shadow-lg">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3">
-      <div class="flex flex-wrap items-center justify-between gap-3">
-        <!-- Brand -->
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-amber-500 text-slate-950 font-black text-lg flex items-center justify-center shadow-md shadow-amber-500/20 shrink-0">
-            LD
-          </div>
-          <div>
-            <div class="flex items-center gap-2">
-              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">LocoDex</h1>
-              <span class="text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">
-                IndexedDB Photo Vault
-              </span>
-            </div>
-            <p class="text-xs text-slate-400 hidden sm:block">Trackside GPS Camera Log &amp; PC Locomotive Roster</p>
-          </div>
-        </div>
-
-        <!-- Storage & Sync Actions -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btnExportJson" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-            <span>Export Backup (.json)</span>
-          </button>
-          <button type="button" id="btnImportJson" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5">
-            <span>Import Backup</span>
-          </button>
-          <button type="button" id="btnExportCsv" class="min-h-[42px] px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs sm:text-sm font-semibold transition hidden md:inline-flex items-center gap-1.5">
-            <span>Export CSV</span>
-          </button>
-          <input type="file" id="fileImportInput" accept=".json,application/json" class="hidden" />
-        </div>
-      </div>
-
-      <!-- Primary View Switcher Tabs (Generous Touch Targets) -->
-      <nav class="grid grid-cols-3 gap-2 mt-3" aria-label="Main Application Views">
-        <button type="button" data-tab="capture" class="nav-tab min-h-[46px] px-3 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 shadow">
-          <span>1. Capture &amp; Log</span>
-        </button>
-        <button type="button" data-tab="roster" class="nav-tab min-h-[46px] px-3 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
-          <span>2. Photo Roster</span>
-          <span id="badgeRosterCount" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-800 text-amber-400 font-mono-code">0</span>
-        </button>
-        <button type="button" data-tab="sightings" class="nav-tab min-h-[46px] px-3 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800">
-          <span>3. Sightings Table</span>
-          <span id="badgeSightingsCount" class="px-1.5 py-0.5 text-[11px] rounded-full bg-slate-800 text-sky-400 font-mono-code">0</span>
-        </button>
-      </nav>
-    </div>
-  </header>
-
-  <!-- ========================================================================
-       MAIN CONTENT CONTAINER
-       ======================================================================== -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-5">
-
-    <!-- ======================================================================
-         VIEW 1: CAPTURE & LOG (TRACKSIDE QUICK-CAPTURE)
-         ====================================================================== -->
-    <section id="view-capture" class="view-section space-y-5">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-
-        <!-- Left Column: Locomotive ID & Multi-Photo Camera Capture -->
-        <div class="lg:col-span-7 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-            <div>
-              <h2 class="text-lg font-extrabold text-white">Trackside Locomotive Capture</h2>
-              <p class="text-xs text-slate-400">Snap multiple angles &amp; auto-stamp GPS + date/time</p>
-            </div>
-            <!-- Live Roster Match Status Pill -->
-            <div id="unitMatchBadge" class="px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
-              Enter Reporting Mark &amp; Road #
-            </div>
-          </div>
-
-          <form id="captureForm" class="space-y-5">
-            <!-- Reporting Mark & Road Number -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="capRailroad" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Reporting Mark *
-                </label>
-                <input type="text" id="capRailroad" list="rrOptions" placeholder="e.g. BNSF, DAIR, EE" required
-                  class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-white font-bold uppercase tracking-wide text-base" />
-              </div>
-              <div>
-                <label for="capRoadNumber" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Road Number *
-                </label>
-                <input type="text" id="capRoadNumber" inputmode="numeric" placeholder="e.g. 3125" required
-                  class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-amber-400 font-mono-code font-extrabold text-lg" />
-              </div>
-            </div>
-
-            <!-- Optional Quick Model Hint (shown if new unit or editable anytime) -->
-            <div id="newUnitQuickFields" class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
-              <div>
-                <label for="capModel" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Locomotive Model (Optional)
-                </label>
-                <input type="text" id="capModel" list="modelOptions" placeholder="e.g. EMD GP25, GE ES44AC"
-                  class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm text-white" />
-              </div>
-              <div>
-                <label for="capBuilder" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
-                  Builder
-                </label>
-                <select id="capBuilder" class="w-full min-h-[44px] px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm text-white">
-                  <option value="EMD">EMD (Electro-Motive)</option>
-                  <option value="GE / Wabtec">GE / Wabtec</option>
-                  <option value="ALCO">ALCO</option>
-                  <option value="MPI">MPI / MotivePower</option>
-                  <option value="Other">Other / Unknown</option>
-                </select>
-              </div>
-            </div>
-
-            <!-- Multi-Photo Camera & Gallery Capture -->
-            <div class="space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">
-                  Locomotive Photos (Auto-Compressed for IndexedDB)
-                </label>
-                <span id="capturePhotoCount" class="text-xs font-mono-code text-amber-400 font-semibold">0 photos queued</span>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <!-- Direct Rear Camera Trigger on Mobile -->
-                <label for="inputCameraCapture" class="min-h-[52px] px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm cursor-pointer flex items-center justify-center gap-2 shadow-md transition active:scale-[0.99]">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
-                  <span>Take Trackside Photo</span>
-                </label>
-                <input type="file" id="inputCameraCapture" accept="image/*" capture="environment" multiple class="hidden" />
-
-                <!-- Multi-Select from Gallery / PC Folder -->
-                <label for="inputGallerySelect" class="min-h-[52px] px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-white border border-slate-700 font-bold text-sm cursor-pointer flex items-center justify-center gap-2 transition active:scale-[0.99]">
-                  <svg class="w-5 h-5 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
-                  <span>Choose Multiple Photos</span>
-                </label>
-                <input type="file" id="inputGallerySelect" accept="image/*" multiple class="hidden" />
-              </div>
-
-              <!-- Queued Photo Thumbnails Preview Grid -->
-              <div id="captureThumbnailsGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-1"></div>
-            </div>
-
-            <!-- Activity & Consist / Field Notes -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label for="capActivity" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Activity / Status
-                </label>
-                <select id="capActivity" class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm font-semibold text-white">
-                  <option value="Mainline Moving">Mainline Moving</option>
-                  <option value="Yard Switching">Yard Switching</option>
-                  <option value="Idling / Parked">Idling / Parked</option>
-                  <option value="Local Industry Work">Local Industry Work</option>
-                  <option value="Light Power">Light Power</option>
-                </select>
-              </div>
-              <div>
-                <label for="capDateTime" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                  Date &amp; Time (Auto-Stamped)
-                </label>
-                <input type="datetime-local" id="capDateTime" required
-                  class="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm font-mono-code text-white" />
-              </div>
-            </div>
-
-            <div>
-              <label for="capNotes" class="block text-xs font-bold uppercase tracking-wider text-slate-300 mb-1.5">
-                Consist, Direction &amp; Field Notes
-              </label>
-              <textarea id="capNotes" rows="3" placeholder="e.g. Lead unit southbound with 65 covered grain hoppers, trailing SD70ACe..."
-                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm text-white"></textarea>
-            </div>
-
-            <button type="submit" class="w-full min-h-[54px] px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-base shadow-lg shadow-emerald-500/20 transition active:scale-[0.99]">
-              Save Sighting &amp; Photos to LocoDex
-            </button>
-          </form>
-        </div>
-
-        <!-- Right Column: Automatic GPS Geolocation & Interactive Map Preview -->
-        <div class="lg:col-span-5 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl flex flex-col justify-between space-y-4">
-          <div class="space-y-4">
-            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
-              <div>
-                <h2 class="text-lg font-extrabold text-white">Geolocation &amp; Map Pin</h2>
-                <p class="text-xs text-slate-400">Auto-captured via HTTPS Geolocation API</p>
-              </div>
-              <button type="button" id="btnRefreshGps" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-400 border border-sky-500/30 text-xs font-bold transition flex items-center gap-1.5">
-                <span>Refresh GPS</span>
-              </button>
-            </div>
-
-            <!-- GPS Status & Coordinates Readout -->
-            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-              <div class="flex items-center justify-between text-xs">
-                <span class="text-slate-400 font-semibold">GPS Status:</span>
-                <span id="gpsStatusText" class="font-mono-code font-bold text-amber-400">Requesting location...</span>
-              </div>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <div>
-                  <label for="capLat" class="block text-[11px] uppercase tracking-wider text-slate-500 font-bold mb-1">Latitude</label>
-                  <input type="number" step="any" id="capLat" placeholder="43.54730"
-                    class="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono-code text-white" />
-                </div>
-                <div>
-                  <label for="capLng" class="block text-[11px] uppercase tracking-wider text-slate-500 font-bold mb-1">Longitude</label>
-                  <input type="number" step="any" id="capLng" placeholder="-96.72830"
-                    class="w-full min-h-[40px] px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-mono-code text-white" />
-                </div>
-              </div>
-              <div class="flex items-center justify-between pt-1 text-xs">
-                <span id="gpsAccuracyText" class="text-slate-500 font-mono-code">Accuracy: —</span>
-                <a id="linkGoogleMapsPreview" href="https://www.google.com/maps?q=43.5473,-96.7283" target="_blank" rel="noopener noreferrer"
-                  class="text-sky-400 hover:text-sky-300 font-bold underline">
-                  Open in Google Maps &#8599;
-                </a>
-              </div>
-            </div>
-
-            <!-- Interactive Leaflet Map Container -->
-            <div class="rounded-xl overflow-hidden border border-slate-700 relative">
-              <div id="captureMap" class="w-full h-56 sm:h-64"></div>
-              <div id="mapOfflineFallback" class="hidden p-6 text-center bg-slate-950 text-xs text-slate-400">
-                Map tiles unavailable offline — GPS coordinates will still be saved with your sighting.
-              </div>
-            </div>
-
-            <!-- Location Name & Sioux Falls Presets -->
-            <div class="space-y-2">
-              <label for="capLocationName" class="block text-xs font-bold uppercase tracking-wider text-slate-300">
-                Location / Subdivision Name
-              </label>
-              <input type="text" id="capLocationName" placeholder="e.g. Sioux Falls Rail Yard, Sioux Falls, SD"
-                class="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm text-white" />
-
-              <div class="pt-1">
-                <span class="block text-[11px] uppercase tracking-wider text-slate-500 font-bold mb-1.5">
-                  Sioux Falls Area Presets (Keeps Exact GPS):
-                </span>
-                <div class="flex flex-wrap gap-1.5" id="sfLocationPresets">
-                  <button type="button" data-name="Sioux Falls BNSF Yard, Sioux Falls, SD" class="preset-loc-btn min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                    Sioux Falls BNSF Yard
-                  </button>
-                  <button type="button" data-name="Falls Park / Greenway, Sioux Falls, SD" class="preset-loc-btn min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                    Falls Park / Greenway
-                  </button>
-                  <button type="button" data-name="Russell St & West Ave, Sioux Falls, SD" class="preset-loc-btn min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                    Russell St &amp; West Ave
-                  </button>
-                  <button type="button" data-name="Benson Rd Overpass, Sioux Falls, SD" class="preset-loc-btn min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                    Benson Rd Overpass
-                  </button>
-                  <button type="button" data-name="Hartford Crossing (BNSF Madison Sub), SD" class="preset-loc-btn min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                    Hartford Crossing
-                  </button>
-                  <button type="button" data-name="Dell Rapids D&I Line, SD" class="preset-loc-btn min-h-[34px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                    Dell Rapids D&amp;I
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ======================================================================
-         VIEW 2: PHOTO ROSTER (VISUAL LOCOMOTIVE COLLECTION)
-         ====================================================================== -->
-    <section id="view-roster" class="view-section hidden space-y-5">
-      <!-- Search & Filter Bar -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
-          <div class="md:col-span-6">
-            <input type="search" id="rosterSearchInput" placeholder="Search Unit ID, model, builder, heritage notes..."
-              class="w-full min-h-[46px] px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm text-white" />
-          </div>
-          <div class="md:col-span-3">
-            <select id="rosterFilterRr" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm font-semibold text-white">
-              <option value="ALL">All Reporting Marks</option>
-            </select>
-          </div>
-          <div class="md:col-span-3">
-            <select id="rosterFilterModel" class="w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm font-semibold text-white">
-              <option value="ALL">All Models</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      <!-- Visual Locomotive Cards Grid -->
-      <div id="rosterCardsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
-    </section>
-
-    <!-- ======================================================================
-         VIEW 3: SIGHTINGS TABLE (PC RECORD-KEEPING & MAP TABLE)
-         ====================================================================== -->
-    <section id="view-sightings" class="view-section hidden space-y-4">
-      <!-- Filter & Sort Controls -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-wrap items-center justify-between gap-3">
-        <div class="flex flex-wrap items-center gap-3 flex-1 min-w-[260px]">
-          <input type="search" id="sightingsSearchInput" placeholder="Filter sightings by Unit ID, location, activity, consist..."
-            class="flex-1 min-w-[220px] min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 focus:border-amber-500 focus:outline-none text-sm text-white" />
-          <select id="sightingsSortSelect" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm font-semibold text-white">
-            <option value="newest">Sort: Newest First</option>
-            <option value="oldest">Sort: Oldest First</option>
-            <option value="unit">Sort: Unit ID (A–Z)</option>
-          </select>
-        </div>
-        <div class="text-xs text-slate-400 font-medium">
-          Click any photo thumbnail to view gallery or <span class="text-amber-400 font-bold">Edit</span> to refine on PC
-        </div>
-      </div>
-
-      <!-- Responsive Sightings Table -->
-      <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-slate-950 border-b border-slate-800 text-[11px] font-extrabold uppercase tracking-wider text-slate-400">
-                <th class="py-3.5 px-4">Date &amp; Time</th>
-                <th class="py-3.5 px-4">Photos</th>
-                <th class="py-3.5 px-4">Unit ID</th>
-                <th class="py-3.5 px-4">Location &amp; GPS Pin</th>
-                <th class="py-3.5 px-4">Activity</th>
-                <th class="py-3.5 px-4">Consist / Notes</th>
-                <th class="py-3.5 px-4 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody id="sightingsTableBody" class="divide-y divide-slate-800 text-sm"></tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-  </main>
-
-  <!-- ========================================================================
-       SHARED DATALISTS
-       ======================================================================== -->
-  <datalist id="rrOptions">
-    <option value="BNSF">BNSF Railway</option>
-    <option value="DAIR">D&amp;I Railroad (Dakota &amp; Iowa)</option>
-    <option value="EE">Ellis &amp; Eastern Company</option>
-    <option value="UP">Union Pacific</option>
-    <option value="CPKC">CPKC</option>
-    <option value="CN">Canadian National</option>
-    <option value="NS">Norfolk Southern</option>
-    <option value="CSX">CSX Transportation</option>
-  </datalist>
-
-  <datalist id="modelOptions">
-    <option value="GP25 (Rebuilt from GP50)">
-    <option value="GP15-1">
-    <option value="GP38-2">
-    <option value="GP40-2">
-    <option value="SD40-2">
-    <option value="SD45">
-    <option value="SD70ACe">
-    <option value="SD70MAC">
-    <option value="ES44AC">
-    <option value="ET44C4">
-    <option value="Dash 9-44CW">
-  </datalist>
-
-  <!-- ========================================================================
-       MODAL 1: ROSTER UNIT DETAIL, SPECS EDITOR & CHRONOLOGICAL GALLERY
-       ======================================================================== -->
-  <div id="rosterDetailModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-2 sm:p-5 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
-      <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between gap-3">
-        <div>
-          <h2 id="rosterModalTitle" class="text-xl font-black text-white font-mono-code">BNSF 3125</h2>
-          <p id="rosterModalSubtitle" class="text-xs text-amber-400 font-semibold">EMD GP25 (Rebuilt from GP50)</p>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="btnToggleEditSpecs" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm">
-            Edit Specs / Primary Photo
-          </button>
-          <button type="button" id="btnCloseRosterModal" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs sm:text-sm">
-            Close
-          </button>
-        </div>
-      </div>
-
-      <div id="rosterModalBody" class="p-5 overflow-y-auto space-y-6"></div>
-    </div>
+<header>
+  <div class="brand">
+    <span>LocoDex</span>
+    <span class="badge">Trackside</span>
   </div>
-
-  <!-- ========================================================================
-       MODAL 2: EDIT SIGHTING RECORD MODAL (PC REVIEW & PHOTO MANAGEMENT)
-       ======================================================================== -->
-  <div id="editSightingModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-2 sm:p-5 overflow-y-auto">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden my-auto">
-      <div class="px-5 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-        <h2 class="text-lg font-extrabold text-white">Edit Sighting Record</h2>
-        <button type="button" id="btnCloseEditSighting" class="min-h-[38px] px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold">
-          Close
-        </button>
-      </div>
-      <form id="editSightingForm" class="p-5 overflow-y-auto space-y-4">
-        <input type="hidden" id="editSightingId" />
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Unit ID (Read-Only)</label>
-            <input type="text" id="editSightingUnitId" readonly class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800 text-amber-400 font-mono-code font-bold text-sm" />
-          </div>
-          <div>
-            <label for="editSightingDateTime" class="block text-xs font-bold uppercase text-slate-400 mb-1">Date &amp; Time</label>
-            <input type="datetime-local" id="editSightingDateTime" required class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono-code text-sm" />
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label for="editSightingLocation" class="block text-xs font-bold uppercase text-slate-400 mb-1">Location Name</label>
-            <input type="text" id="editSightingLocation" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
-          </div>
-          <div>
-            <label for="editSightingActivity" class="block text-xs font-bold uppercase text-slate-400 mb-1">Activity</label>
-            <select id="editSightingActivity" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">
-              <option value="Mainline Moving">Mainline Moving</option>
-              <option value="Yard Switching">Yard Switching</option>
-              <option value="Yard / Local Switching">Yard / Local Switching</option>
-              <option value="Idling / Parked">Idling / Parked</option>
-              <option value="Local Industry Work">Local Industry Work</option>
-              <option value="Light Power">Light Power</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label for="editSightingLat" class="block text-xs font-bold uppercase text-slate-400 mb-1">Latitude</label>
-            <input type="number" step="any" id="editSightingLat" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono-code text-sm" />
-          </div>
-          <div>
-            <label for="editSightingLng" class="block text-xs font-bold uppercase text-slate-400 mb-1">Longitude</label>
-            <input type="number" step="any" id="editSightingLng" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white font-mono-code text-sm" />
-          </div>
-        </div>
-
-        <div>
-          <label for="editSightingNotes" class="block text-xs font-bold uppercase text-slate-400 mb-1">Consist &amp; Notes</label>
-          <textarea id="editSightingNotes" rows="3" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm"></textarea>
-        </div>
-
-        <!-- Manage Photos Attached to This Sighting -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <label class="block text-xs font-bold uppercase text-slate-400">Sighting Photos</label>
-            <label for="editAddMorePhotos" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 text-xs font-bold cursor-pointer">
-              + Add More Photos
-            </label>
-            <input type="file" id="editAddMorePhotos" accept="image/*" multiple class="hidden" />
-          </div>
-          <div id="editSightingPhotosGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5"></div>
-        </div>
-
-        <div class="pt-3 border-t border-slate-800 flex justify-end gap-2">
-          <button type="button" id="btnCancelEditSighting" class="min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Cancel</button>
-          <button type="submit" class="min-h-[44px] px-5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm">Save Changes</button>
-        </div>
-      </form>
-    </div>
+  <div class="header-controls">
+    <button type="button" class="size-btn active" data-scale="normal" title="Normal Text">A</button>
+    <button type="button" class="size-btn" data-scale="lg" title="Large Text">A+</button>
+    <button type="button" class="size-btn" data-scale="xl" title="Extra Large Outdoor Text">A++</button>
+    <button type="button" class="primary" id="btnNewSighting">+ Log Catch</button>
   </div>
+</header>
 
-  <!-- ========================================================================
-       MODAL 3: INTERACTIVE MAP PIN VIEWER & LIGHTBOX
-       ======================================================================== -->
-  <div id="mapPinModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-3">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl">
-      <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
-        <div>
-          <h3 id="mapPinModalTitle" class="font-extrabold text-white text-base">Sighting Location</h3>
-          <p id="mapPinModalCoords" class="text-xs font-mono-code text-slate-400"></p>
-        </div>
-        <div class="flex items-center gap-2">
-          <a id="mapPinExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-sky-500/20 text-sky-400 border border-sky-500/30 text-xs font-bold flex items-center">
-            Google Maps &#8599;
-          </a>
-          <button type="button" id="btnCloseMapPinModal" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">Close</button>
-        </div>
-      </div>
-      <div id="modalLeafletMap" class="w-full h-80 bg-slate-950"></div>
+<nav class="tabs">
+  <button type="button" class="active" data-tab="roster">Photo Roster</button>
+  <button type="button" data-tab="sightings">Sightings Feed</button>
+  <button type="button" data-tab="table">Sightings Table</button>
+  <button type="button" data-tab="sync">Backup & Sync</button>
+</nav>
+
+<main>
+  <div id="statusBanner" class="status-banner" style="display:none;"></div>
+
+  <!-- TAB 1: PHOTO ROSTER -->
+  <section id="tab-roster">
+    <div class="toolbar">
+      <input type="search" id="rosterSearch" class="search-input" placeholder="Search unit ID, railroad, builder, or model...">
+      <button type="button" id="btnAddLoco">+ Add Roster Unit</button>
     </div>
-  </div>
+    <div id="rosterGrid" class="roster-grid"></div>
+  </section>
 
-  <!-- ========================================================================
-       MODAL 4: LIGHTBOX PHOTO VIEWER
-       ======================================================================== -->
-  <div id="lightboxModal" class="fixed inset-0 z-50 hidden bg-black/90 backdrop-blur-sm items-center justify-center p-3">
-    <div class="max-w-4xl w-full flex flex-col items-center gap-3">
-      <div class="w-full flex items-center justify-between text-white px-2">
-        <span id="lightboxCaption" class="text-sm font-bold"></span>
-        <button type="button" id="btnCloseLightbox" class="min-h-[40px] px-4 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sm font-bold">Close</button>
-      </div>
-      <img id="lightboxImage" src="" alt="Full-size locomotive capture" class="max-h-[82vh] max-w-full rounded-xl border border-slate-700 shadow-2xl object-contain" />
+  <!-- TAB 2: SIGHTINGS GALLERY FEED -->
+  <section id="tab-sightings" style="display:none;">
+    <div class="toolbar">
+      <input type="search" id="sightingSearch" class="search-input" placeholder="Filter sightings by unit, location, or consist notes...">
     </div>
-  </div>
+    <div id="sightingFeed" class="sighting-feed"></div>
+  </section>
 
-  <!-- ========================================================================
-       MODAL 5: CONFIRMATION DIALOG (REPLACES window.confirm)
-       ======================================================================== -->
-  <div id="confirmDialogModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm items-center justify-center p-4">
-    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
-      <h3 id="confirmDialogTitle" class="text-lg font-extrabold text-white">Confirm Action</h3>
-      <p id="confirmDialogMessage" class="text-sm text-slate-300"></p>
-      <div class="flex justify-end gap-2 pt-2">
-        <button type="button" id="btnConfirmCancel" class="min-h-[42px] px-4 py-2 rounded-xl bg-slate-800 text-slate-200 font-bold text-sm">Cancel</button>
-        <button type="button" id="btnConfirmProceed" class="min-h-[42px] px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white font-extrabold text-sm">Delete</button>
+  <!-- TAB 3: EDITABLE SIGHTINGS TABLE -->
+  <section id="tab-table" style="display:none;">
+    <div class="toolbar">
+      <span style="color:var(--text-muted);font-size:0.9em;">Review, edit, or delete logged sightings on PC or mobile.</span>
+      <button type="button" id="btnExportCsv">Export CSV</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Photo</th>
+            <th>Date & Time</th>
+            <th>Unit ID</th>
+            <th>Location / GPS</th>
+            <th>Activity</th>
+            <th>Consist & Notes</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="sightingsTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- TAB 4: BACKUP & SYNC -->
+  <section id="tab-sync" style="display:none;">
+    <div class="loco-card" style="padding:1.2rem; max-width:680px;">
+      <h2 style="margin-top:0;">Phone ↔ PC Sync & Backup</h2>
+      <p style="color:var(--text-muted);">
+        All photos, roster specs, and GPS sightings are stored locally in this browser's IndexedDB.
+        Export a single <strong>.json</strong> file after railfanning to transfer your photos and sightings between your phone and PC without duplicates.
+      </p>
+      <div style="display:flex; flex-wrap:wrap; gap:0.75rem; margin:1rem 0;">
+        <button type="button" class="primary" id="btnExportJson">Export Full Backup (.json)</button>
+        <label class="btn" style="cursor:pointer; margin:0; flex-direction:row;">
+          Import Backup (.json)
+          <input type="file" id="fileImportJson" accept=".json,application/json" style="display:none;">
+        </label>
+      </div>
+      <div id="syncStats" style="font-size:0.9em; color:var(--blue);"></div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL: LOG OR EDIT SIGHTING -->
+<dialog id="sightingModal">
+  <div class="modal-header">
+    <h2 id="sightingModalTitle">Log Trackside Sighting</h2>
+    <button type="button" onclick="document.getElementById('sightingModal').close()">✕</button>
+  </div>
+  <form id="sightingForm" class="form-grid">
+    <input type="hidden" id="sId">
+    <input type="hidden" id="sIsSeed" value="false">
+    <div class="form-grid two-col">
+      <label>Reporting Mark *
+        <input type="text" id="sMark" placeholder="BNSF" required style="text-transform:uppercase;">
+      </label>
+      <label>Road Number *
+        <input type="text" id="sNumber" placeholder="3125" required>
+      </label>
+    </div>
+
+    <div class="form-grid two-col">
+      <label>Date & Time *
+        <input type="datetime-local" id="sDateTime" required>
+      </label>
+      <label>Activity
+        <select id="sActivity">
+          <option value="Yard / Switching">Yard / Switching</option>
+          <option value="Mainline Moving">Mainline Moving</option>
+          <option value="Parked / Idling">Parked / Idling</option>
+          <option value="Local Industry Switch">Local Industry Switch</option>
+          <option value="Deadhead / DPU">Deadhead / DPU</option>
+        </select>
+      </label>
+    </div>
+
+    <label>Location Name / Track
+      <div style="display:flex; gap:0.4rem;">
+        <input type="text" id="sLocation" placeholder="Sioux Falls Rail Yard, SD">
+        <button type="button" id="btnGrabGps" title="Refresh GPS">📍 GPS</button>
+      </div>
+    </label>
+
+    <div class="form-grid two-col">
+      <label>Latitude
+        <input type="text" id="sLat" placeholder="43.5460">
+      </label>
+      <label>Longitude
+        <input type="text" id="sLon" placeholder="-96.7313">
+      </label>
+    </div>
+
+    <label>Consist, Cars & Field Notes
+      <textarea id="sNotes" rows="2" placeholder="Coupled to covered hoppers, Heritage II paint..."></textarea>
+    </label>
+
+    <label>Capture / Attach Locomotive Photos (Multiple Allowed)
+      <input type="file" id="sPhotoInput" accept="image/*" capture="environment" multiple>
+    </label>
+    <div id="sPhotoPreview" class="preview-row"></div>
+
+    <div style="display:flex; gap:0.6rem; justify-content:flex-end; margin-top:0.8rem;">
+      <button type="button" onclick="document.getElementById('sightingModal').close()">Cancel</button>
+      <button type="submit" class="primary">Save Sighting</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- MODAL: LOCOMOTIVE SPECS, PRIMARY PHOTO & GALLERY -->
+<dialog id="locoModal">
+  <div class="modal-header">
+    <h2 id="locoModalTitle">Locomotive Details</h2>
+    <button type="button" onclick="document.getElementById('locoModal').close()">✕</button>
+  </div>
+  <form id="locoForm" class="form-grid">
+    <input type="hidden" id="lUnitId">
+    <div style="display:flex; flex-direction:column; gap:0.6rem;">
+      <img id="lPrimaryPreview" src="" alt="Primary Locomotive" style="width:100%; max-height:260px; object-fit:cover; border-radius:10px; border:1px solid var(--border); background:#0f172a;">
+      <label>Replace Primary Roster Photo
+        <input type="file" id="lPrimaryInput" accept="image/*">
+      </label>
+    </div>
+
+    <div class="form-grid two-col">
+      <label>Current Owner / Railroad
+        <input type="text" id="lOwner" placeholder="BNSF Railway">
+      </label>
+      <label>Builder
+        <input type="text" id="lBuilder" placeholder="EMD">
+      </label>
+      <label>Model / Rebuild Class
+        <input type="text" id="lModel" placeholder="GP25 (ex-GP50)">
+      </label>
+      <label>Trucks / Axles
+        <input type="text" id="lAxles" placeholder="4-axle (B-B Blomberg M)">
+      </label>
+      <label>Prime Mover & Horsepower
+        <input type="text" id="lEngine" placeholder="EMD 16-645F3B (2,500 HP)">
+      </label>
+      <label>Build Date / Heritage
+        <input type="text" id="lBuild" placeholder="Built 7/1985 as BN 3125">
+      </label>
+    </div>
+
+    <label>Roster History & Spotting Notes
+      <textarea id="lNotes" rows="3"></textarea>
+    </label>
+
+    <div class="lookup-links" id="lLookupLinks"></div>
+
+    <div>
+      <h3 style="margin:0.75rem 0 0.4rem 0; font-size:1em; color:var(--blue);">All Sighting Photos for This Unit</h3>
+      <div id="lGalleryStrip" class="photo-strip"></div>
+    </div>
+
+    <div style="display:flex; gap:0.6rem; justify-content:space-between; margin-top:0.8rem; flex-wrap:wrap;">
+      <button type="button" class="danger" id="btnDeleteLoco">Delete Unit</button>
+      <div style="display:flex; gap:0.6rem;">
+        <button type="button" onclick="document.getElementById('locoModal').close()">Close</button>
+        <button type="submit" class="primary">Save Roster Specs</button>
       </div>
     </div>
+  </form>
+</dialog>
+
+<!-- FULLSCREEN IMAGE VIEWER -->
+<dialog id="lightboxModal" style="background:#000; padding:0.5rem; text-align:center;">
+  <img id="lightboxImg" src="" style="max-width:100%; max-height:82vh; border-radius:8px;">
+  <div style="margin-top:0.5rem;">
+    <button type="button" onclick="document.getElementById('lightboxModal').close()">Close Image</button>
   </div>
+</dialog>
 
-  <!-- Toast Banner -->
-  <div id="toastBanner" role="status" aria-live="polite"
-    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-slate-900 text-white border border-amber-500 shadow-2xl text-sm font-bold opacity-0 pointer-events-none transition-all duration-200">
-  </div>
+<script>
+const DB_NAME = 'LocoDexDB_v2';
+const DB_VERSION = 1;
+let db;
+let currentSightingPhotos = [];
+let currentPrimaryPhoto = '';
 
-  <script>
-    (function () {
-      'use strict';
+function makePlaceholderSvg(unitId, subtitle) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500">
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#1e293b"/>
+        <stop offset="100%" stop-color="#0f172a"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="500" fill="url(#g)"/>
+    <rect x="0" y="340" width="800" height="45" fill="#f97316"/>
+    <rect x="0" y="385" width="800" height="18" fill="#facc15"/>
+    <text x="400" y="210" fill="#f8fafc" font-family="Arial, sans-serif" font-size="64" font-weight="bold" text-anchor="middle">${unitId}</text>
+    <text x="400" y="268" fill="#94a3b8" font-family="Arial, sans-serif" font-size="26" text-anchor="middle">${subtitle || 'Tap to add trackside photo'}</text>
+  </svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
 
-      /* ======================================================================
-         1. SVG HERO ILLUSTRATION FOR SEED UNIT (BNSF 3125 — EMD GP25)
-         ====================================================================== */
-      function createBnsf3125IllustrationDataUrl() {
-        const svg = `
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 420" width="800" height="420">
-            <defs>
-              <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#1e293b"/>
-                <stop offset="100%" stop-color="#0f172a"/>
-              </linearGradient>
-              <linearGradient id="h2orange" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stop-color="#f97316"/>
-                <stop offset="100%" stop-color="#ea580c"/>
-              </linearGradient>
-            </defs>
-            <rect width="800" height="420" fill="url(#sky)"/>
-            <!-- Ballast & Track -->
-            <rect x="0" y="348" width="800" height="72" fill="#1e242b"/>
-            <line x1="0" y1="352" x2="800" y2="352" stroke="#94a3b8" stroke-width="5"/>
-            <line x1="0" y1="360" x2="800" y2="360" stroke="#475569" stroke-width="3"/>
-            <!-- Frame & Walkways -->
-            <rect x="85" y="274" width="630" height="16" rx="3" fill="#18181b"/>
-            <rect x="85" y="269" width="630" height="5" fill="#facc15"/>
-            <!-- Fuel Tank -->
-            <rect x="265" y="290" width="260" height="42" rx="8" fill="#111827" stroke="#334155" stroke-width="2"/>
-            <!-- Blomberg M 4-Axle Trucks -->
-            <g fill="#1f2937" stroke="#4b5563" stroke-width="2">
-              <rect x="135" y="292" width="115" height="32" rx="6"/>
-              <circle cx="162" cy="328" r="21" fill="#0f172a" stroke="#9ca3af" stroke-width="4"/>
-              <circle cx="222" cy="328" r="21" fill="#0f172a" stroke="#9ca3af" stroke-width="4"/>
-              <rect x="550" y="292" width="115" height="32" rx="6"/>
-              <circle cx="578" cy="328" r="21" fill="#0f172a" stroke="#9ca3af" stroke-width="4"/>
-              <circle cx="638" cy="328" r="21" fill="#0f172a" stroke="#9ca3af" stroke-width="4"/>
-            </g>
-            <!-- Short Hood -->
-            <rect x="105" y="176" width="65" height="93" rx="4" fill="url(#h2orange)"/>
-            <rect x="105" y="232" width="65" height="37" fill="#111827"/>
-            <rect x="105" y="226" width="65" height="6" fill="#facc15"/>
-            <!-- Cab -->
-            <path d="M170 132 L248 132 L255 152 L255 269 L170 269 Z" fill="url(#h2orange)"/>
-            <rect x="170" y="232" width="85" height="37" fill="#111827"/>
-            <rect x="170" y="226" width="85" height="6" fill="#facc15"/>
-            <!-- Roof A/C Unit -->
-            <rect x="184" y="118" width="44" height="14" rx="3" fill="#e2e8f0"/>
-            <!-- Cab Window & Numberboard -->
-            <rect x="185" y="150" width="52" height="32" rx="3" fill="#0f172a" stroke="#334155" stroke-width="2"/>
-            <rect x="166" y="136" width="26" height="14" rx="2" fill="#090d16"/>
-            <text x="179" y="147" fill="#f8fafc" font-family="monospace" font-size="10" font-weight="bold" text-anchor="middle">3125</text>
-            <!-- Cab Side Road Number & GP25 Frame Stencil -->
-            <text x="212" y="216" fill="#111827" font-family="sans-serif" font-size="26" font-weight="900" text-anchor="middle">3125</text>
-            <text x="178" y="266" fill="#94a3b8" font-family="monospace" font-size="9" font-weight="bold">GP25</text>
-            <!-- Long Hood & Dynamic Brake Blister -->
-            <rect x="255" y="150" width="435" height="119" rx="3" fill="url(#h2orange)"/>
-            <rect x="255" y="150" width="435" height="44" fill="#111827"/>
-            <rect x="255" y="232" width="435" height="37" fill="#111827"/>
-            <rect x="255" y="226" width="435" height="6" fill="#facc15"/>
-            <!-- Radiator Fans -->
-            <rect x="520" y="142" width="42" height="8" rx="2" fill="#334155"/>
-            <rect x="572" y="142" width="42" height="8" rx="2" fill="#334155"/>
-            <rect x="624" y="142" width="42" height="8" rx="2" fill="#334155"/>
-            <!-- BNSF Swoosh Lettering -->
-            <text x="465" y="216" fill="#111827" font-family="sans-serif" font-size="40" font-weight="900" font-style="italic" letter-spacing="3" text-anchor="middle">BNSF</text>
-            <path d="M355 220 L575 220" stroke="#facc15" stroke-width="3"/>
-            <!-- Caption -->
-            <text x="400" y="46" fill="#f8fafc" font-family="sans-serif" font-size="18" font-weight="800" text-anchor="middle">BNSF 3125 — EMD GP25 (Rebuilt from GP50)</text>
-            <text x="400" y="68" fill="#94a3b8" font-family="sans-serif" font-size="13" text-anchor="middle">Reference Illustration • Click "Edit Specs / Primary Photo" to replace with your camera shot</text>
-          </svg>
-        `.trim();
-        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+function isPlaceholderImage(src) {
+  return !src || src.startsWith('data:image/svg+xml');
+}
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('roster')) {
+        d.createObjectStore('roster', { keyPath: 'unitId' });
       }
-
-      /* ======================================================================
-         2. INDEXEDDB WRAPPER ("LocoDexDB", v1: "roster" & "sightings")
-         ====================================================================== */
-      const DB_NAME = 'LocoDexDB';
-      const DB_VERSION = 1;
-      let dbInstance = null;
-
-      function openDatabase() {
-        return new Promise((resolve, reject) => {
-          if (dbInstance) {
-            resolve(dbInstance);
-            return;
-          }
-          const req = indexedDB.open(DB_NAME, DB_VERSION);
-          req.onupgradeneeded = (event) => {
-            const db = event.target.result;
-            if (!db.objectStoreNames.contains('roster')) {
-              db.createObjectStore('roster', { keyPath: 'unitId' });
-            }
-            if (!db.objectStoreNames.contains('sightings')) {
-              const sightingStore = db.createObjectStore('sightings', {
-                keyPath: 'id',
-                autoIncrement: true
-              });
-              sightingStore.createIndex('unitId', 'unitId', { unique: false });
-            }
-          };
-          req.onsuccess = (event) => {
-            dbInstance = event.target.result;
-            resolve(dbInstance);
-          };
-          req.onerror = (event) => {
-            reject(event.target.error || new Error('Failed to open IndexedDB'));
-          };
-        });
+      if (!d.objectStoreNames.contains('sightings')) {
+        d.createObjectStore('sightings', { keyPath: 'id' });
       }
-
-      function dbGetAll(storeName) {
-        return openDatabase().then(
-          (db) =>
-            new Promise((resolve, reject) => {
-              const tx = db.transaction(storeName, 'readonly');
-              const store = tx.objectStore(storeName);
-              const req = store.getAll();
-              req.onsuccess = () => resolve(req.result || []);
-              req.onerror = () => reject(req.error);
-            })
-        );
-      }
-
-      function dbGet(storeName, key) {
-        return openDatabase().then(
-          (db) =>
-            new Promise((resolve, reject) => {
-              const tx = db.transaction(storeName, 'readonly');
-              const store = tx.objectStore(storeName);
-              const req = store.get(key);
-              req.onsuccess = () => resolve(req.result || null);
-              req.onerror = () => reject(req.error);
-            })
-        );
-      }
-
-      function dbPut(storeName, record) {
-        return openDatabase().then(
-          (db) =>
-            new Promise((resolve, reject) => {
-              const tx = db.transaction(storeName, 'readwrite');
-              const store = tx.objectStore(storeName);
-              const req = store.put(record);
-              req.onsuccess = () => resolve(req.result);
-              req.onerror = () => reject(req.error);
-            })
-        );
-      }
-
-      function dbDelete(storeName, key) {
-        return openDatabase().then(
-          (db) =>
-            new Promise((resolve, reject) => {
-              const tx = db.transaction(storeName, 'readwrite');
-              const store = tx.objectStore(storeName);
-              const req = store.delete(key);
-              req.onsuccess = () => resolve();
-              req.onerror = () => reject(req.error);
-            })
-        );
-      }
-
-      /* ======================================================================
-         3. INITIAL SEED DATA (BNSF 3125 ROSTER & SIOUX FALLS YARD SIGHTING)
-         ====================================================================== */
-      async function seedInitialDataIfEmpty() {
-        const existingRoster = await dbGetAll('roster');
-        if (existingRoster.length > 0) return;
-
-        const svgHero = createBnsf3125IllustrationDataUrl();
-
-        const seedRosterUnit = {
-          unitId: 'BNSF 3125',
-          reportingMark: 'BNSF',
-          roadNumber: '3125',
-          owner: 'BNSF Railway',
-          builder: 'EMD',
-          model: 'GP25 (Rebuilt from GP50)',
-          axlesTrucks: '4-axle (B-B, Blomberg M)',
-          primeMoverHp: '16-cyl EMD 16-645F3B (~2,500 HP)',
-          buildYear: '1985 (ex-BN 3125)',
-          heritageNotes: 'Heritage II orange/black scheme, GP25 frame stencil under cab window, roof A/C unit',
-          primaryPhoto: svgHero,
-          createdAt: '2026-12-11T10:30'
-        };
-
-        const seedSighting = {
-          unitId: 'BNSF 3125',
-          reportingMark: 'BNSF',
-          roadNumber: '3125',
-          dateTime: '2026-12-11T10:30',
-          locationName: 'Sioux Falls Rail Yard, Sioux Falls, SD',
-          lat: 43.5473,
-          lng: -96.7283,
-          activity: 'Yard / Local Switching',
-          consistNotes: 'Coupled to covered hopper FPAX 200697 and tank car',
-          photos: [svgHero]
-        };
-
-        await dbPut('roster', seedRosterUnit);
-        await dbPut('sightings', seedSighting);
-      }
-
-      /* ======================================================================
-         4. APPLICATION STATE & HELPERS
-         ====================================================================== */
-      let rosterCache = [];
-      let sightingsCache = [];
-      let queuedCapturePhotos = []; // Array of { dataUrl, isPrimary }
-      let captureMap = null;
-      let captureMarker = null;
-      let modalMap = null;
-      let currentDetailUnitId = null;
-      let isEditingSpecs = false;
-      let editSightingPhotos = [];
-      let confirmCallback = null;
-
-      function normalizeUnitId(rr, num) {
-        const cleanRr = String(rr || '').trim().toUpperCase();
-        const cleanNum = String(num || '').trim().toUpperCase();
-        return cleanRr && cleanNum ? `${cleanRr} ${cleanNum}` : '';
-      }
-
-      function getCurrentLocalDateTime() {
-        const now = new Date();
-        const pad = (n) => String(n).padStart(2, '0');
-        return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}T${pad(now.getHours())}:${pad(now.getMinutes())}`;
-      }
-
-      function formatDisplayDateTime(dtStr) {
-        if (!dtStr) return 'Unknown Date';
-        const d = new Date(dtStr);
-        if (Number.isNaN(d.getTime())) return dtStr;
-        return d.toLocaleString(undefined, {
-          month: 'short',
-          day: 'numeric',
-          year: 'numeric',
-          hour: 'numeric',
-          minute: '2-digit'
-        });
-      }
-
-      function escapeHtml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;')
-          .replace(/'/g, '&#39;');
-      }
-
-      let toastTimeout = null;
-      function showToast(msg) {
-        const el = document.getElementById('toastBanner');
-        el.textContent = msg;
-        el.classList.remove('opacity-0', 'translate-y-3');
-        el.classList.add('opacity-100', 'translate-y-0');
-        clearTimeout(toastTimeout);
-        toastTimeout = setTimeout(() => {
-          el.classList.add('opacity-0', 'translate-y-3');
-          el.classList.remove('opacity-100', 'translate-y-0');
-        }, 3200);
-      }
-
-      function openConfirmDialog(title, message, onProceed) {
-        document.getElementById('confirmDialogTitle').textContent = title;
-        document.getElementById('confirmDialogMessage').textContent = message;
-        confirmCallback = onProceed;
-        const modal = document.getElementById('confirmDialogModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      function closeConfirmDialog() {
-        confirmCallback = null;
-        const modal = document.getElementById('confirmDialogModal');
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-
-      /* ======================================================================
-         5. IMAGE COMPRESSION (HTML5 CANVAS -> MAX 1280PX, JPEG 0.82)
-         ====================================================================== */
-      function compressImageFile(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onerror = () => reject(new Error('Failed to read image file'));
-          reader.onload = (e) => {
-            const img = new Image();
-            img.onerror = () => reject(new Error('Failed to decode image'));
-            img.onload = () => {
-              const MAX_WIDTH = 1280;
-              let width = img.width;
-              let height = img.height;
-              if (width > MAX_WIDTH) {
-                height = Math.round((height * MAX_WIDTH) / width);
-                width = MAX_WIDTH;
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
-              const ctx = canvas.getContext('2d');
-              ctx.drawImage(img, 0, 0, width, height);
-              resolve(canvas.toDataURL('image/jpeg', 0.82));
-            };
-            img.src = e.target.result;
-          };
-          reader.readAsDataURL(file);
-        });
-      }
-
-      /* ======================================================================
-         6. EXTERNAL RESEARCH LINKS GENERATOR
-         ====================================================================== */
-      function getExternalResearchLinks(rr, num) {
-        const cleanRr = encodeURIComponent(String(rr || '').trim().toUpperCase());
-        const cleanNum = encodeURIComponent(String(num || '').trim());
-        const quotedPair = encodeURIComponent(`"${String(rr || '').trim().toUpperCase()} ${String(num || '').trim()}"`);
-        return [
-          {
-            name: 'RRPictureArchives.net',
-            url: `https://www.google.com/search?q=site:rrpicturearchives.net+${quotedPair}`
-          },
-          {
-            name: 'RailPictures.net',
-            url: `https://www.google.com/search?q=site:railpictures.net+${quotedPair}`
-          },
-          {
-            name: 'The Diesel Shop',
-            url: `https://www.google.com/search?q=site:thedieselshop.us+"${cleanRr}"+"${cleanNum}"`
-          },
-          {
-            name: 'YouTube Video Search',
-            url: `https://www.youtube.com/results?search_query=${cleanRr}+${cleanNum}+locomotive`
-          }
-        ];
-      }
-
-      /* ======================================================================
-         7. GEOLOCATION & OPENSTREETMAP (LEAFLET) PREVIEW
-         ====================================================================== */
-      function initCaptureMap(lat, lng) {
-        const mapEl = document.getElementById('captureMap');
-        const fallbackEl = document.getElementById('mapOfflineFallback');
-
-        if (typeof L === 'undefined') {
-          mapEl.classList.add('hidden');
-          fallbackEl.classList.remove('hidden');
-          return;
-        }
-
-        try {
-          if (!captureMap) {
-            captureMap = L.map('captureMap').setView([lat, lng], 14);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-              maxZoom: 19,
-              attribution: '&copy; OpenStreetMap contributors'
-            }).addTo(captureMap);
-            captureMarker = L.marker([lat, lng], { draggable: true }).addTo(captureMap);
-            captureMarker.on('dragend', () => {
-              const pos = captureMarker.getLatLng();
-              updateCoordinateInputs(pos.lat, pos.lng, null, 'Pin dragged manually');
-            });
-          } else {
-            captureMap.setView([lat, lng], 15);
-            captureMarker.setLatLng([lat, lng]);
-          }
-        } catch (err) {
-          console.warn('Leaflet map init fallback:', err);
-          mapEl.classList.add('hidden');
-          fallbackEl.classList.remove('hidden');
-        }
-      }
-
-      function updateCoordinateInputs(lat, lng, accuracyMeters, statusLabel) {
-        const fixedLat = Number(lat).toFixed(5);
-        const fixedLng = Number(lng).toFixed(5);
-        document.getElementById('capLat').value = fixedLat;
-        document.getElementById('capLng').value = fixedLng;
-
-        if (statusLabel) {
-          document.getElementById('gpsStatusText').textContent = statusLabel;
-        }
-        if (typeof accuracyMeters === 'number' && !Number.isNaN(accuracyMeters)) {
-          document.getElementById('gpsAccuracyText').textContent = `Accuracy: ±${Math.round(accuracyMeters)}m`;
-        }
-        document.getElementById('linkGoogleMapsPreview').href = `https://www.google.com/maps?q=${fixedLat},${fixedLng}`;
-        initCaptureMap(Number(fixedLat), Number(fixedLng));
-      }
-
-      function requestDeviceGps() {
-        const statusEl = document.getElementById('gpsStatusText');
-        if (!navigator.geolocation) {
-          statusEl.textContent = 'Geolocation unsupported — using Sioux Falls default';
-          updateCoordinateInputs(43.5473, -96.7283, null, null);
-          return;
-        }
-
-        statusEl.textContent = 'Locking GPS satellites...';
-        navigator.geolocation.getCurrentPosition(
-          (position) => {
-            const { latitude, longitude, accuracy } = position.coords;
-            updateCoordinateInputs(latitude, longitude, accuracy, 'GPS Locked');
-            const locInput = document.getElementById('capLocationName');
-            if (!locInput.value.trim()) {
-              locInput.value = `Trackside (${latitude.toFixed(4)}, ${longitude.toFixed(4)})`;
-            }
-          },
-          (err) => {
-            console.warn('Geolocation error:', err.message);
-            statusEl.textContent = 'GPS denied/offline — default coordinates set';
-            if (!document.getElementById('capLat').value) {
-              updateCoordinateInputs(43.5473, -96.7283, null, null);
-            }
-          },
-          { enableHighAccuracy: true, timeout: 10000, maximumAge: 15000 }
-        );
-      }
-
-      /* ======================================================================
-         8. VIEW 1: CAPTURE & LOG LOGIC
-         ====================================================================== */
-      function checkLiveRosterMatch() {
-        const rr = document.getElementById('capRailroad').value;
-        const num = document.getElementById('capRoadNumber').value;
-        const unitId = normalizeUnitId(rr, num);
-        const badge = document.getElementById('unitMatchBadge');
-        const quickFields = document.getElementById('newUnitQuickFields');
-
-        if (!unitId) {
-          badge.className = 'px-3 py-1.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700';
-          badge.textContent = 'Enter Reporting Mark & Road #';
-          quickFields.classList.remove('hidden');
-          return;
-        }
-
-        const existing = rosterCache.find((u) => u.unitId === unitId);
-        if (existing) {
-          badge.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-          badge.textContent = `Existing Roster Unit (${existing.model || 'Cataloged'}) — Will add sighting & photos`;
-          quickFields.classList.add('hidden');
-        } else {
-          badge.className = 'px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-500/20 text-amber-300 border border-amber-500/40';
-          badge.textContent = 'New Locomotive — Will create Roster profile';
-          quickFields.classList.remove('hidden');
-        }
-      }
-
-      function renderQueuedCapturePhotos() {
-        const grid = document.getElementById('captureThumbnailsGrid');
-        const countLabel = document.getElementById('capturePhotoCount');
-        countLabel.textContent = `${queuedCapturePhotos.length} photo${queuedCapturePhotos.length === 1 ? '' : 's'} queued`;
-
-        if (queuedCapturePhotos.length === 0) {
-          grid.innerHTML = '';
-          return;
-        }
-
-        grid.innerHTML = queuedCapturePhotos
-          .map(
-            (item, index) => `
-            <div class="relative rounded-xl overflow-hidden border ${item.isPrimary ? 'border-amber-500 ring-2 ring-amber-500/40' : 'border-slate-700'} bg-slate-950">
-              <img src="${item.dataUrl}" alt="Queued locomotive capture ${index + 1}" class="w-full h-28 object-cover" />
-              <div class="p-1.5 flex items-center justify-between gap-1 bg-slate-950/95">
-                <button type="button" data-idx="${index}" class="btn-set-primary-queued text-[11px] font-bold px-2 py-1 rounded ${item.isPrimary ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300 hover:bg-slate-700'}">
-                  ${item.isPrimary ? 'Primary Photo' : 'Set Primary'}
-                </button>
-                <button type="button" data-idx="${index}" class="btn-remove-queued text-[11px] font-bold px-2 py-1 rounded bg-red-950/80 text-red-300 hover:bg-red-900">
-                  Remove
-                </button>
-              </div>
-            </div>
-          `
-          )
-          .join('');
-      }
-
-      async function handleCaptureFilesSelected(fileList) {
-        if (!fileList || fileList.length === 0) return;
-        showToast(`Optimizing ${fileList.length} photo(s)...`);
-        for (let i = 0; i < fileList.length; i++) {
-          try {
-            const compressed = await compressImageFile(fileList[i]);
-            queuedCapturePhotos.push({
-              dataUrl: compressed,
-              isPrimary: queuedCapturePhotos.length === 0
-            });
-          } catch (err) {
-            console.error(err);
-          }
-        }
-        renderQueuedCapturePhotos();
-        showToast('Photos ready to save.');
-      }
-
-      async function handleSaveCaptureSubmit(e) {
-        e.preventDefault();
-        const rr = document.getElementById('capRailroad').value.trim().toUpperCase();
-        const num = document.getElementById('capRoadNumber').value.trim().toUpperCase();
-        const unitId = normalizeUnitId(rr, num);
-
-        if (!unitId) {
-          showToast('Please enter both Reporting Mark and Road Number.');
-          return;
-        }
-
-        const dateTime = document.getElementById('capDateTime').value || getCurrentLocalDateTime();
-        const latVal = parseFloat(document.getElementById('capLat').value);
-        const lngVal = parseFloat(document.getElementById('capLng').value);
-        const lat = Number.isNaN(latVal) ? null : latVal;
-        const lng = Number.isNaN(lngVal) ? null : lngVal;
-        const locationName =
-          document.getElementById('capLocationName').value.trim() ||
-          (lat !== null && lng !== null ? `GPS ${lat.toFixed(4)}, ${lng.toFixed(4)}` : 'Location Unspecified');
-        const activity = document.getElementById('capActivity').value;
-        const consistNotes = document.getElementById('capNotes').value.trim();
-
-        const photoUrls = queuedCapturePhotos.map((p) => p.dataUrl);
-        const chosenPrimary = queuedCapturePhotos.find((p) => p.isPrimary);
-
-        try {
-          let rosterRecord = await dbGet('roster', unitId);
-
-          if (!rosterRecord) {
-            // Create brand-new Roster entry
-            rosterRecord = {
-              unitId,
-              reportingMark: rr,
-              roadNumber: num,
-              owner: rr,
-              builder: document.getElementById('capBuilder').value || 'EMD',
-              model: document.getElementById('capModel').value.trim() || 'Unknown Model',
-              axlesTrucks: '',
-              primeMoverHp: '',
-              buildYear: '',
-              heritageNotes: '',
-              primaryPhoto: chosenPrimary ? chosenPrimary.dataUrl : photoUrls[0] || '',
-              createdAt: dateTime
-            };
-            await dbPut('roster', rosterRecord);
-          } else if (chosenPrimary && chosenPrimary.dataUrl) {
-            // Update primary photo if user explicitly flagged one or if existing had no photo
-            rosterRecord.primaryPhoto = chosenPrimary.dataUrl;
-            await dbPut('roster', rosterRecord);
-          }
-
-          const sightingRecord = {
-            unitId,
-            reportingMark: rr,
-            roadNumber: num,
-            dateTime,
-            locationName,
-            lat,
-            lng,
-            activity,
-            consistNotes,
-            photos: photoUrls
-          };
-
-          await dbPut('sightings', sightingRecord);
-          await refreshAllDataAndViews();
-
-          // Reset capture form for next train while preserving GPS location
-          document.getElementById('capRoadNumber').value = '';
-          document.getElementById('capModel').value = '';
-          document.getElementById('capNotes').value = '';
-          document.getElementById('capDateTime').value = getCurrentLocalDateTime();
-          queuedCapturePhotos = [];
-          renderQueuedCapturePhotos();
-          checkLiveRosterMatch();
-
-          showToast(`Saved ${unitId} sighting (${photoUrls.length} photo${photoUrls.length === 1 ? '' : 's'})!`);
-        } catch (err) {
-          console.error('Failed to save sighting:', err);
-          showToast('Error saving to IndexedDB.');
-        }
-      }
-
-      /* ======================================================================
-         9. VIEW 2: PHOTO ROSTER & DETAIL/EDIT MODAL
-         ====================================================================== */
-      function renderPhotoRoster() {
-        const search = document.getElementById('rosterSearchInput').value.trim().toLowerCase();
-        const rrFilter = document.getElementById('rosterFilterRr').value;
-        const modelFilter = document.getElementById('rosterFilterModel').value;
-
-        // Populate filter dropdowns dynamically
-        const rrSet = new Set(rosterCache.map((u) => u.reportingMark).filter(Boolean));
-        const modelSet = new Set(rosterCache.map((u) => u.model).filter(Boolean));
-
-        const rrSelect = document.getElementById('rosterFilterRr');
-        const prevRr = rrSelect.value;
-        rrSelect.innerHTML =
-          '<option value="ALL">All Reporting Marks</option>' +
-          Array.from(rrSet)
-            .sort()
-            .map((r) => `<option value="${escapeHtml(r)}">${escapeHtml(r)}</option>`)
-            .join('');
-        if (rrSet.has(prevRr)) rrSelect.value = prevRr;
-
-        const modSelect = document.getElementById('rosterFilterModel');
-        const prevMod = modSelect.value;
-        modSelect.innerHTML =
-          '<option value="ALL">All Models</option>' +
-          Array.from(modelSet)
-            .sort()
-            .map((m) => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`)
-            .join('');
-        if (modelSet.has(prevMod)) modSelect.value = prevMod;
-
-        const filtered = rosterCache.filter((unit) => {
-          if (rrFilter !== 'ALL' && unit.reportingMark !== rrFilter) return false;
-          if (modelFilter !== 'ALL' && unit.model !== modelFilter) return false;
-          if (search) {
-            const blob = [
-              unit.unitId,
-              unit.owner,
-              unit.builder,
-              unit.model,
-              unit.axlesTrucks,
-              unit.primeMoverHp,
-              unit.buildYear,
-              unit.heritageNotes
-            ]
-              .join(' ')
-              .toLowerCase();
-            if (!blob.includes(search)) return false;
-          }
-          return true;
-        });
-
-        const grid = document.getElementById('rosterCardsGrid');
-        if (filtered.length === 0) {
-          grid.innerHTML = `
-            <div class="col-span-full bg-slate-900 border border-dashed border-slate-700 rounded-2xl p-10 text-center text-slate-400">
-              <p class="font-bold text-base text-slate-200 mb-1">No locomotives match your filter</p>
-              <p class="text-sm">Switch to <strong>1. Capture &amp; Log</strong> to photograph and add a locomotive.</p>
-            </div>
-          `;
-          return;
-        }
-
-        grid.innerHTML = filtered
-          .map((unit) => {
-            const unitSightings = sightingsCache
-              .filter((s) => s.unitId === unit.unitId)
-              .sort((a, b) => new Date(b.dateTime || 0) - new Date(a.dateTime || 0));
-            const latestSighting = unitSightings[0];
-
-            // Fallback to first available sighting photo if primaryPhoto is blank
-            let heroPhoto = unit.primaryPhoto;
-            if (!heroPhoto) {
-              const withPhoto = unitSightings.find((s) => Array.isArray(s.photos) && s.photos.length > 0);
-              if (withPhoto) heroPhoto = withPhoto.photos[0];
-            }
-
-            const heroMarkup = heroPhoto
-              ? `<img src="${heroPhoto}" alt="${escapeHtml(unit.unitId)}" class="w-full h-56 object-cover group-hover:scale-[1.02] transition duration-300" />`
-              : `<div class="w-full h-56 bg-slate-950 flex flex-col items-center justify-center text-slate-500 p-4">
-                   <span class="font-mono-code font-black text-2xl text-slate-300">${escapeHtml(unit.unitId)}</span>
-                   <span class="text-xs mt-1">Tap to add photo &amp; specs</span>
-                 </div>`;
-
-            return `
-              <article class="group bg-slate-900 border border-slate-800 hover:border-amber-500/60 rounded-2xl overflow-hidden shadow-xl flex flex-col transition">
-                <div class="relative cursor-pointer overflow-hidden bg-slate-950 border-b border-slate-800 js-open-roster-detail" data-unit-id="${escapeHtml(unit.unitId)}">
-                  ${heroMarkup}
-                  <div class="absolute top-3 left-3 px-3 py-1 rounded-lg bg-slate-950/90 border border-amber-500/50 font-mono-code font-black text-base text-amber-400 shadow">
-                    ${escapeHtml(unit.unitId)}
-                  </div>
-                  <div class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-sky-500/90 text-slate-950 font-extrabold text-xs shadow">
-                    ${unitSightings.length} Sighting${unitSightings.length === 1 ? '' : 's'}
-                  </div>
-                </div>
-
-                <div class="p-4 flex-1 flex flex-col justify-between space-y-3">
-                  <div>
-                    <div class="flex items-center justify-between gap-2">
-                      <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">${escapeHtml(unit.builder || 'Unknown Builder')}</span>
-                      <span class="text-xs text-slate-400 font-mono-code">${escapeHtml(unit.buildYear || '')}</span>
-                    </div>
-                    <h3 class="text-lg font-extrabold text-white mt-0.5">${escapeHtml(unit.model || 'Model Unspecified')}</h3>
-                    ${unit.heritageNotes ? `<p class="text-xs text-slate-400 line-clamp-2 mt-1">${escapeHtml(unit.heritageNotes)}</p>` : ''}
-                  </div>
-
-                  <div class="pt-3 border-t border-slate-800 space-y-2.5">
-                    <div class="text-xs text-slate-400">
-                      <span class="font-semibold text-slate-300">Last Seen:</span>
-                      ${latestSighting ? `${escapeHtml(formatDisplayDateTime(latestSighting.dateTime))} • ${escapeHtml(latestSighting.locationName)}` : 'No sightings logged yet'}
-                    </div>
-                    <button type="button" data-unit-id="${escapeHtml(unit.unitId)}"
-                      class="js-open-roster-detail w-full min-h-[44px] px-4 py-2 rounded-xl bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-white font-bold text-sm transition">
-                      Specs &amp; Gallery
-                    </button>
-                  </div>
-                </div>
-              </article>
-            `;
-          })
-          .join('');
-      }
-
-      function openRosterDetailModal(unitId, startInEditMode = false) {
-        currentDetailUnitId = unitId;
-        isEditingSpecs = startInEditMode;
-        const unit = rosterCache.find((u) => u.unitId === unitId);
-        if (!unit) return;
-
-        document.getElementById('rosterModalTitle').textContent = unit.unitId;
-        document.getElementById('rosterModalSubtitle').textContent = `${unit.builder || ''} ${unit.model || ''}`.trim();
-        document.getElementById('btnToggleEditSpecs').textContent = isEditingSpecs ? 'Cancel Editing' : 'Edit Specs / Primary Photo';
-
-        renderRosterModalBody(unit);
-
-        const modal = document.getElementById('rosterDetailModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-
-      function renderRosterModalBody(unit) {
-        const body = document.getElementById('rosterModalBody');
-        const unitSightings = sightingsCache
-          .filter((s) => s.unitId === unit.unitId)
-          .sort((a, b) => new Date(b.dateTime || 0) - new Date(a.dateTime || 0));
-
-        // Collect every photo across all sightings + primary photo
-        const allGalleryItems = [];
-        unitSightings.forEach((s) => {
-          if (Array.isArray(s.photos)) {
-            s.photos.forEach((photoUrl) => {
-              allGalleryItems.push({
-                photoUrl,
-                dateTime: s.dateTime,
-                locationName: s.locationName,
-                lat: s.lat,
-                lng: s.lng,
-                activity: s.activity,
-                consistNotes: s.consistNotes
-              });
-            });
-          }
-        });
-
-        const researchLinks = getExternalResearchLinks(unit.reportingMark, unit.roadNumber);
-        const linksHtml = researchLinks
-          .map(
-            (l) => `
-            <a href="${l.url}" target="_blank" rel="noopener noreferrer"
-              class="min-h-[40px] px-3.5 py-2 rounded-xl bg-slate-950 hover:bg-slate-800 text-sky-400 border border-slate-700 text-xs font-bold inline-flex items-center gap-1.5 transition">
-              <span>${escapeHtml(l.name)}</span>
-              <span>&#8599;</span>
-            </a>
-          `
-          )
-          .join('');
-
-        if (isEditingSpecs) {
-          body.innerHTML = `
-            <form id="rosterSpecsEditForm" class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Owner / Railroad</label>
-                  <input type="text" id="specOwner" value="${escapeHtml(unit.owner || '')}" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Builder</label>
-                  <input type="text" id="specBuilder" value="${escapeHtml(unit.builder || '')}" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Locomotive Model</label>
-                  <input type="text" id="specModel" value="${escapeHtml(unit.model || '')}" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Axles / Trucks</label>
-                  <input type="text" id="specAxles" value="${escapeHtml(unit.axlesTrucks || '')}" placeholder="e.g. 4-axle (B-B, Blomberg M)" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Prime Mover &amp; HP</label>
-                  <input type="text" id="specPrimeMover" value="${escapeHtml(unit.primeMoverHp || '')}" placeholder="e.g. 16-cyl EMD 16-645F3B (~2,500 HP)" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Build Year / Serial / Ex-Numbers</label>
-                  <input type="text" id="specBuildYear" value="${escapeHtml(unit.buildYear || '')}" placeholder="e.g. 1985 (ex-BN 3125)" class="w-full min-h-[42px] px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm" />
-                </div>
-              </div>
-
-              <div>
-                <label class="block text-xs font-bold uppercase text-slate-400 mb-1">Heritage, Paint &amp; Roster Notes</label>
-                <textarea id="specHeritage" rows="3" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm">${escapeHtml(unit.heritageNotes || '')}</textarea>
-              </div>
-
-              <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                  <span class="text-xs font-bold uppercase text-slate-400">Replace Primary Roster Photo</span>
-                  <label for="inputReplacePrimaryPhoto" class="min-h-[38px] px-3 py-1.5 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs cursor-pointer">
-                    Upload New Primary Photo
-                  </label>
-                  <input type="file" id="inputReplacePrimaryPhoto" accept="image/*" class="hidden" />
-                </div>
-                ${unit.primaryPhoto ? `<img id="previewEditPrimaryPhoto" src="${unit.primaryPhoto}" class="max-h-44 rounded-lg object-contain border border-slate-800" />` : '<img id="previewEditPrimaryPhoto" class="hidden max-h-44 rounded-lg object-contain" />'}
-              </div>
-
-              <div class="flex flex-wrap justify-between items-center gap-2 pt-3 border-t border-slate-800">
-                <button type="button" id="btnDeleteRosterUnit" class="min-h-[44px] px-4 py-2 rounded-xl bg-red-950 hover:bg-red-900 text-red-200 border border-red-800 text-xs font-bold">
-                  Delete Unit from Roster
-                </button>
-                <button type="submit" class="min-h-[44px] px-6 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm">
-                  Save Roster Specs
-                </button>
-              </div>
-            </form>
-          `;
-
-          let pendingNewPrimary = unit.primaryPhoto || '';
-          document.getElementById('inputReplacePrimaryPhoto').addEventListener('change', async (ev) => {
-            const f = ev.target.files && ev.target.files[0];
-            if (!f) return;
-            pendingNewPrimary = await compressImageFile(f);
-            const prev = document.getElementById('previewEditPrimaryPhoto');
-            prev.src = pendingNewPrimary;
-            prev.classList.remove('hidden');
-            showToast('New primary photo staged.');
-          });
-
-          document.getElementById('rosterSpecsEditForm').addEventListener('submit', async (ev) => {
-            ev.preventDefault();
-            const updatedUnit = {
-              ...unit,
-              owner: document.getElementById('specOwner').value.trim(),
-              builder: document.getElementById('specBuilder').value.trim(),
-              model: document.getElementById('specModel').value.trim(),
-              axlesTrucks: document.getElementById('specAxles').value.trim(),
-              primeMoverHp: document.getElementById('specPrimeMover').value.trim(),
-              buildYear: document.getElementById('specBuildYear').value.trim(),
-              heritageNotes: document.getElementById('specHeritage').value.trim(),
-              primaryPhoto: pendingNewPrimary
-            };
-            await dbPut('roster', updatedUnit);
-            await refreshAllDataAndViews();
-            isEditingSpecs = false;
-            document.getElementById('btnToggleEditSpecs').textContent = 'Edit Specs / Primary Photo';
-            renderRosterModalBody(updatedUnit);
-            showToast(`Updated ${updatedUnit.unitId} specifications.`);
-          });
-
-          document.getElementById('btnDeleteRosterUnit').addEventListener('click', () => {
-            openConfirmDialog(
-              `Delete ${unit.unitId}?`,
-              'This removes the locomotive from your Photo Roster (individual rows in Sightings Table will remain unless deleted separately).',
-              async () => {
-                await dbDelete('roster', unit.unitId);
-                await refreshAllDataAndViews();
-                document.getElementById('rosterDetailModal').classList.add('hidden');
-                document.getElementById('rosterDetailModal').classList.remove('flex');
-                showToast(`Deleted ${unit.unitId} from Roster.`);
-              }
-            );
-          });
-
-          return;
-        }
-
-        // Read-Only Detail View
-        const heroImgHtml = unit.primaryPhoto
-          ? `<img src="${unit.primaryPhoto}" alt="${escapeHtml(unit.unitId)}" class="w-full max-h-80 object-contain bg-slate-950 rounded-xl border border-slate-800 cursor-pointer js-lightbox-img" data-caption="${escapeHtml(unit.unitId)} — Primary Roster Photo" />`
-          : '';
-
-        const galleryHtml =
-          allGalleryItems.length > 0
-            ? allGalleryItems
-                .map((g, i) => {
-                  const hasCoords = typeof g.lat === 'number' && typeof g.lng === 'number';
-                  const mapLink = hasCoords
-                    ? `<button type="button" data-lat="${g.lat}" data-lng="${g.lng}" data-title="${escapeHtml(unit.unitId)} — ${escapeHtml(g.locationName)}" class="js-open-map-pin text-sky-400 hover:underline font-semibold">
-                         ${g.lat.toFixed(4)}, ${g.lng.toFixed(4)}
-                       </button>`
-                    : '<span class="text-slate-500">No GPS</span>';
-
-                  return `
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl overflow-hidden flex flex-col">
-                      <img src="${g.photoUrl}" alt="${escapeHtml(unit.unitId)} capture ${i + 1}" class="w-full h-44 object-cover cursor-pointer js-lightbox-img" data-caption="${escapeHtml(unit.unitId)} • ${escapeHtml(formatDisplayDateTime(g.dateTime))} • ${escapeHtml(g.locationName)}" />
-                      <div class="p-3 space-y-1 text-xs">
-                        <div class="font-bold text-white">${escapeHtml(formatDisplayDateTime(g.dateTime))}</div>
-                        <div class="text-slate-300">${escapeHtml(g.locationName)}</div>
-                        <div class="flex items-center justify-between pt-1">
-                          <span class="px-2 py-0.5 rounded bg-slate-800 text-amber-400 font-semibold">${escapeHtml(g.activity || '')}</span>
-                          ${mapLink}
-                        </div>
-                        ${g.consistNotes ? `<p class="text-slate-400 pt-1">${escapeHtml(g.consistNotes)}</p>` : ''}
-                      </div>
-                    </div>
-                  `;
-                })
-                .join('')
-            : '<p class="text-sm text-slate-400 col-span-full">No field photos logged for this locomotive yet.</p>';
-
-        body.innerHTML = `
-          ${heroImgHtml}
-
-          <!-- Technical Specifications Grid -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-              <div class="text-[11px] uppercase font-bold text-slate-500">Owner / Operator</div>
-              <div class="text-sm font-bold text-white mt-0.5">${escapeHtml(unit.owner || '—')}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-              <div class="text-[11px] uppercase font-bold text-slate-500">Builder &amp; Model</div>
-              <div class="text-sm font-bold text-amber-400 mt-0.5">${escapeHtml(unit.builder || '')} ${escapeHtml(unit.model || '—')}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-              <div class="text-[11px] uppercase font-bold text-slate-500">Build Year / Heritage</div>
-              <div class="text-sm font-bold text-white mt-0.5">${escapeHtml(unit.buildYear || '—')}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
-              <div class="text-[11px] uppercase font-bold text-slate-500">Axles &amp; Trucks</div>
-              <div class="text-sm font-bold text-white mt-0.5">${escapeHtml(unit.axlesTrucks || '—')}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 sm:col-span-2">
-              <div class="text-[11px] uppercase font-bold text-slate-500">Prime Mover &amp; Horsepower</div>
-              <div class="text-sm font-bold text-white mt-0.5">${escapeHtml(unit.primeMoverHp || '—')}</div>
-            </div>
-            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 col-span-full">
-              <div class="text-[11px] uppercase font-bold text-slate-500">Heritage, Livery &amp; Spotting Notes</div>
-              <div class="text-sm text-slate-200 mt-0.5">${escapeHtml(unit.heritageNotes || 'No detailed notes added yet. Click "Edit Specs" on your PC to add roster history.')}</div>
-            </div>
+    };
+    req.onsuccess = () => { db = req.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbGetAll(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbPut(storeName, item) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const req = tx.objectStore(storeName).put(item);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbDelete(storeName, key) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const req = tx.objectStore(storeName).delete(key);
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbClear(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    const req = tx.objectStore(storeName).clear();
+    req.onsuccess = () => resolve();
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function seedIfEmpty() {
+  const roster = await dbGetAll('roster');
+  const sightings = await dbGetAll('sightings');
+  if (roster.length === 0 && sightings.length === 0) {
+    const placeholder = makePlaceholderSvg('BNSF 3125', 'EMD GP25 • Sioux Falls Yard');
+    await dbPut('roster', {
+      unitId: 'BNSF 3125',
+      mark: 'BNSF',
+      number: '3125',
+      owner: 'BNSF Railway',
+      builder: 'EMD',
+      model: 'GP25 (Rebuilt from GP50)',
+      axles: '4-axle (B-B Blomberg M)',
+      engine: '16-cyl EMD 16-645F3B (~2,500 HP)',
+      build: 'Built 7/1985 as BN 3125',
+      notes: 'Heritage II orange/black scheme, GP25 frame stencil under cab window, roof A/C unit.',
+      primaryPhoto: placeholder,
+      isSeed: true
+    });
+    await dbPut('sightings', {
+      id: 'seed-bnsf-3125',
+      unitId: 'BNSF 3125',
+      mark: 'BNSF',
+      number: '3125',
+      dateTime: '2026-12-10T14:30',
+      activity: 'Yard / Switching',
+      location: 'Sioux Falls Rail Yard, SD',
+      lat: '43.5495',
+      lon: '-96.7235',
+      notes: 'Coupled to covered hopper FPAX 200697 and tank car.',
+      photos: [placeholder],
+      isSeed: true
+    });
+  }
+}
+
+function compressImage(file, maxWidth = 1280, quality = 0.82) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxWidth / img.width);
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.onerror = reject;
+      img.src = e.target.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function showStatus(msg) {
+  const el = document.getElementById('statusBanner');
+  el.innerHTML = `<span>${msg}</span><button type="button" style="min-height:28px;padding:0.2rem 0.6rem;" onclick="this.parentElement.style.display='none'">OK</button>`;
+  el.style.display = 'flex';
+}
+
+function openLightbox(src) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightboxModal').showModal();
+}
+
+async function renderAll() {
+  const roster = await dbGetAll('roster');
+  const sightings = await dbGetAll('sightings');
+  sightings.sort((a, b) => (b.dateTime || '').localeCompare(a.dateTime || ''));
+
+  const rQuery = document.getElementById('rosterSearch').value.trim().toLowerCase();
+  const sQuery = document.getElementById('sightingSearch').value.trim().toLowerCase();
+
+  // 1. Render Roster Grid
+  const rosterGrid = document.getElementById('rosterGrid');
+  rosterGrid.innerHTML = '';
+  const filteredRoster = roster.filter(r =>
+    `${r.unitId} ${r.owner} ${r.builder} ${r.model} ${r.notes}`.toLowerCase().includes(rQuery)
+  );
+
+  filteredRoster.forEach(unit => {
+    const unitSightings = sightings.filter(s => s.unitId === unit.unitId);
+    // Find best display photo: primaryPhoto if real, else first real photo from any sighting, else placeholder
+    let displayImg = unit.primaryPhoto;
+    if (isPlaceholderImage(displayImg)) {
+      const realFromSighting = unitSightings.flatMap(s => s.photos || []).find(p => !isPlaceholderImage(p));
+      if (realFromSighting) displayImg = realFromSighting;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'loco-card';
+    card.innerHTML = `
+      <div class="loco-card-img-wrap" data-unit="${unit.unitId}">
+        <img src="${displayImg}" alt="${unit.unitId}">
+        <span class="sighting-pill">${unitSightings.length} Sighting${unitSightings.length === 1 ? '' : 's'}</span>
+      </div>
+      <div class="loco-card-body">
+        <div class="loco-title">
+          <span>${unit.unitId}</span>
+        </div>
+        <div class="loco-sub">${unit.builder || ''} ${unit.model || 'Model Pending'}</div>
+        <div class="loco-meta">${unit.owner || ''} ${unit.build ? '• ' + unit.build : ''}</div>
+        <div class="loco-actions">
+          <button type="button" class="btn-specs" data-unit="${unit.unitId}">Specs & Gallery</button>
+          <button type="button" class="primary btn-catch" data-mark="${unit.mark}" data-num="${unit.number}">+ Catch</button>
+        </div>
+      </div>
+    `;
+    rosterGrid.appendChild(card);
+  });
+
+  // 2. Render Sightings Feed
+  const feed = document.getElementById('sightingFeed');
+  feed.innerHTML = '';
+  const filteredSightings = sightings.filter(s =>
+    `${s.unitId} ${s.location} ${s.activity} ${s.notes} ${s.dateTime}`.toLowerCase().includes(sQuery)
+  );
+
+  filteredSightings.forEach(s => {
+    const unit = roster.find(r => r.unitId === s.unitId);
+    // If sighting still holds placeholder but roster unit has a real primary photo, use it
+    let photos = (s.photos && s.photos.length) ? [...s.photos] : [];
+    if ((photos.length === 0 || photos.every(isPlaceholderImage)) && unit && !isPlaceholderImage(unit.primaryPhoto)) {
+      photos = [unit.primaryPhoto];
+    }
+    if (photos.length === 0) {
+      photos = [makePlaceholderSvg(s.unitId, s.location)];
+    }
+
+    const hasGps = s.lat && s.lon && !isNaN(parseFloat(s.lat)) && !isNaN(parseFloat(s.lon));
+    let mapHtml = '';
+    if (hasGps) {
+      const lat = parseFloat(s.lat);
+      const lon = parseFloat(s.lon);
+      const bbox = `${lon - 0.012},${lat - 0.008},${lon + 0.012},${lat + 0.008}`;
+      mapHtml = `<iframe class="map-embed" loading="lazy" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${lat},${lon}"></iframe>`;
+    }
+
+    const card = document.createElement('div');
+    card.className = 'sighting-card';
+    card.innerHTML = `
+      <div>
+        <div class="photo-strip">
+          ${photos.map(p => `<img src="${p}" alt="${s.unitId}" onclick="openLightbox('${p}')">`).join('')}
+        </div>
+        ${mapHtml}
+      </div>
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:0.5rem; flex-wrap:wrap;">
+          <div>
+            <h3 style="margin:0; font-size:1.25em;">${s.unitId}</h3>
+            <div style="color:var(--blue); font-weight:600;">${s.dateTime ? s.dateTime.replace('T', ' ') : ''} • ${s.activity || ''}</div>
           </div>
-
-          <!-- One-Tap External Research Links -->
-          <div class="p-4 rounded-xl bg-slate-950/90 border border-sky-500/30 space-y-2.5">
-            <div class="text-xs font-extrabold uppercase tracking-wider text-sky-400">
-              External Roster &amp; Photo Archive Lookups (${escapeHtml(unit.unitId)})
-            </div>
-            <div class="flex flex-wrap gap-2">
-              ${linksHtml}
-            </div>
+          <div style="display:flex; gap:0.4rem;">
+            <button type="button" class="btn-edit-sighting" data-id="${s.id}">Edit</button>
+            <button type="button" class="danger btn-del-sighting" data-id="${s.id}">Delete</button>
           </div>
+        </div>
+        <p style="margin:0.5rem 0; font-weight:600;">📍 ${s.location || 'Unspecified Location'} ${hasGps ? `(${s.lat}, ${s.lon})` : ''}</p>
+        <p style="margin:0.4rem 0; color:var(--text-muted);">${s.notes || ''}</p>
+      </div>
+    `;
+    feed.appendChild(card);
+  });
 
-          <!-- Chronological Gallery of All Sightings & Photos -->
-          <div class="space-y-3">
-            <h3 class="text-sm font-extrabold uppercase tracking-wider text-slate-300">
-              Chronological Sighting Photo Gallery (${allGalleryItems.length} Photo${allGalleryItems.length === 1 ? '' : 's'} across ${unitSightings.length} Sighting${unitSightings.length === 1 ? '' : 's'})
-            </h3>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              ${galleryHtml}
-            </div>
-          </div>
-        `;
-      }
+  // 3. Render Sightings Table
+  const tbody = document.getElementById('sightingsTableBody');
+  tbody.innerHTML = '';
+  filteredSightings.forEach(s => {
+    const unit = roster.find(r => r.unitId === s.unitId);
+    let thumb = (s.photos && s.photos.find(p => !isPlaceholderImage(p))) || (s.photos && s.photos[0]);
+    if (isPlaceholderImage(thumb) && unit && !isPlaceholderImage(unit.primaryPhoto)) {
+      thumb = unit.primaryPhoto;
+    }
+    if (!thumb) thumb = makePlaceholderSvg(s.unitId, '');
 
-      /* ======================================================================
-         10. VIEW 3: SIGHTINGS TABLE & PC EDIT MODAL
-         ====================================================================== */
-      function renderSightingsTable() {
-        const query = document.getElementById('sightingsSearchInput').value.trim().toLowerCase();
-        const sortMode = document.getElementById('sightingsSortSelect').value;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><img class="thumb" src="${thumb}" alt="${s.unitId}" onclick="openLightbox('${thumb}')"></td>
+      <td style="white-space:nowrap;">${(s.dateTime || '').replace('T', '<br>')}</td>
+      <td><strong>${s.unitId}</strong></td>
+      <td>${s.location || ''}${s.lat ? `<br><small style="color:var(--text-muted);">${s.lat}, ${s.lon}</small>` : ''}</td>
+      <td>${s.activity || ''}</td>
+      <td>${s.notes || ''}</td>
+      <td style="white-space:nowrap;">
+        <button type="button" class="btn-edit-sighting" data-id="${s.id}">Edit</button>
+        <button type="button" class="danger btn-del-sighting" data-id="${s.id}">✕</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
 
-        let list = sightingsCache.filter((s) => {
-          if (!query) return true;
-          const hay = [s.unitId, s.locationName, s.activity, s.consistNotes, s.dateTime].join(' ').toLowerCase();
-          return hay.includes(query);
-        });
+  // Update Sync Stats
+  const totalPhotos = roster.filter(r => !isPlaceholderImage(r.primaryPhoto)).length +
+    sightings.reduce((acc, s) => acc + (s.photos || []).filter(p => !isPlaceholderImage(p)).length, 0);
+  document.getElementById('syncStats').textContent =
+    `Current Database: ${roster.length} Locomotive(s) • ${sightings.length} Sighting(s) • ${totalPhotos} Real Photo(s) stored`;
+}
 
-        list.sort((a, b) => {
-          if (sortMode === 'oldest') {
-            return new Date(a.dateTime || 0) - new Date(b.dateTime || 0);
-          }
-          if (sortMode === 'unit') {
-            return String(a.unitId).localeCompare(String(b.unitId));
-          }
-          return new Date(b.dateTime || 0) - new Date(a.dateTime || 0);
-        });
+function getLocalDateTimeValue() {
+  const now = new Date();
+  now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
+  return now.toISOString().slice(0, 16);
+}
 
-        const tbody = document.getElementById('sightingsTableBody');
-        if (list.length === 0) {
-          tbody.innerHTML = `
-            <tr>
-              <td colspan="7" class="py-10 px-4 text-center text-slate-400">
-                No sighting records match your search.
-              </td>
-            </tr>
-          `;
-          return;
-        }
+function fillCurrentGps() {
+  if (!navigator.geolocation) return;
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      document.getElementById('sLat').value = pos.coords.latitude.toFixed(5);
+      document.getElementById('sLon').value = pos.coords.longitude.toFixed(5);
+    },
+    () => {},
+    { enableHighAccuracy: true, timeout: 6000 }
+  );
+}
 
-        tbody.innerHTML = list
-          .map((s) => {
-            const photos = Array.isArray(s.photos) ? s.photos : [];
-            const thumbStrip =
-              photos.length > 0
-                ? `<div class="flex items-center gap-1.5">
-                     <img src="${photos[0]}" alt="${escapeHtml(s.unitId)}" class="w-14 h-10 rounded object-cover border border-slate-700 cursor-pointer js-lightbox-img" data-caption="${escapeHtml(s.unitId)} • ${escapeHtml(formatDisplayDateTime(s.dateTime))}" />
-                     <span class="text-xs font-mono-code font-bold text-slate-300 bg-slate-800 px-2 py-0.5 rounded">${photos.length}</span>
-                   </div>`
-                : `<span class="text-xs text-slate-500">0 photos</span>`;
+function renderSightingPhotoPreviews() {
+  const wrap = document.getElementById('sPhotoPreview');
+  wrap.innerHTML = '';
+  currentSightingPhotos.forEach((src, idx) => {
+    const div = document.createElement('div');
+    div.className = 'preview-item';
+    div.innerHTML = `<img src="${src}"><button type="button" data-idx="${idx}">✕</button>`;
+    div.querySelector('button').onclick = () => {
+      currentSightingPhotos.splice(idx, 1);
+      renderSightingPhotoPreviews();
+    };
+    wrap.appendChild(div);
+  });
+}
 
-            const hasCoords = typeof s.lat === 'number' && typeof s.lng === 'number';
-            const gpsHtml = hasCoords
-              ? `<div class="flex flex-wrap items-center gap-2 mt-0.5 text-xs font-mono-code">
-                   <button type="button" data-lat="${s.lat}" data-lng="${s.lng}" data-title="${escapeHtml(s.unitId)} — ${escapeHtml(s.locationName)}"
-                     class="js-open-map-pin text-sky-400 hover:text-sky-300 underline font-semibold">
-                     ${s.lat.toFixed(4)}, ${s.lng.toFixed(4)}
-                   </button>
-                   <a href="https://www.google.com/maps?q=${s.lat},${s.lng}" target="_blank" rel="noopener noreferrer" class="text-slate-400 hover:text-white">&#8599;</a>
-                 </div>`
-              : `<div class="text-xs text-slate-500">No GPS recorded</div>`;
+function openSightingModal(existing = null, prefillMark = '', prefillNum = '') {
+  document.getElementById('sightingForm').reset();
+  if (existing) {
+    document.getElementById('sightingModalTitle').textContent = `Edit Sighting — ${existing.unitId}`;
+    document.getElementById('sId').value = existing.id;
+    document.getElementById('sIsSeed').value = existing.isSeed ? 'true' : 'false';
+    document.getElementById('sMark').value = existing.mark || '';
+    document.getElementById('sNumber').value = existing.number || '';
+    document.getElementById('sDateTime').value = existing.dateTime || getLocalDateTimeValue();
+    document.getElementById('sActivity').value = existing.activity || 'Yard / Switching';
+    document.getElementById('sLocation').value = existing.location || '';
+    document.getElementById('sLat').value = existing.lat || '';
+    document.getElementById('sLon').value = existing.lon || '';
+    document.getElementById('sNotes').value = existing.notes || '';
+    currentSightingPhotos = [...(existing.photos || [])];
+  } else {
+    document.getElementById('sightingModalTitle').textContent = 'Log Trackside Sighting';
+    document.getElementById('sId').value = '';
+    document.getElementById('sIsSeed').value = 'false';
+    document.getElementById('sMark').value = prefillMark;
+    document.getElementById('sNumber').value = prefillNum;
+    document.getElementById('sDateTime').value = getLocalDateTimeValue();
+    currentSightingPhotos = [];
+    fillCurrentGps();
+  }
+  renderSightingPhotoPreviews();
+  document.getElementById('sightingModal').showModal();
+}
 
-            return `
-              <tr class="hover:bg-slate-800/40 transition">
-                <td class="py-3 px-4 whitespace-nowrap font-mono-code text-xs text-slate-200">
-                  ${escapeHtml(formatDisplayDateTime(s.dateTime))}
-                </td>
-                <td class="py-3 px-4 whitespace-nowrap">
-                  ${thumbStrip}
-                </td>
-                <td class="py-3 px-4 whitespace-nowrap">
-                  <button type="button" data-unit-id="${escapeHtml(s.unitId)}" class="js-open-roster-detail font-mono-code font-black text-amber-400 hover:underline">
-                    ${escapeHtml(s.unitId)}
-                  </button>
-                </td>
-                <td class="py-3 px-4">
-                  <div class="font-semibold text-white text-xs sm:text-sm">${escapeHtml(s.locationName || '—')}</div>
-                  ${gpsHtml}
-                </td>
-                <td class="py-3 px-4 whitespace-nowrap">
-                  <span class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-200 border border-slate-700">
-                    ${escapeHtml(s.activity || '—')}
-                  </span>
-                </td>
-                <td class="py-3 px-4 max-w-xs text-xs text-slate-300">
-                  <div class="line-clamp-2">${escapeHtml(s.consistNotes || '—')}</div>
-                </td>
-                <td class="py-3 px-4 whitespace-nowrap text-right space-x-1.5">
-                  <button type="button" data-id="${s.id}" class="js-edit-sighting min-h-[36px] px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-white text-xs font-bold transition">
-                    Edit
-                  </button>
-                  <button type="button" data-id="${s.id}" class="js-delete-sighting min-h-[36px] px-3 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-700 text-red-200 text-xs font-bold transition">
-                    Delete
-                  </button>
-                </td>
-              </tr>
-            `;
-          })
-          .join('');
-      }
+async function openLocoModal(unitId) {
+  const roster = await dbGetAll('roster');
+  const sightings = await dbGetAll('sightings');
+  const unit = roster.find(r => r.unitId === unitId);
+  if (!unit) return;
 
-      function openEditSightingModal(sightingId) {
-        const s = sightingsCache.find((item) => item.id === Number(sightingId));
-        if (!s) return;
+  const unitSightings = sightings.filter(s => s.unitId === unitId);
+  let displayPrimary = unit.primaryPhoto;
+  if (isPlaceholderImage(displayPrimary)) {
+    const realSightingPhoto = unitSightings.flatMap(s => s.photos || []).find(p => !isPlaceholderImage(p));
+    if (realSightingPhoto) displayPrimary = realSightingPhoto;
+  }
 
-        document.getElementById('editSightingId').value = s.id;
-        document.getElementById('editSightingUnitId').value = s.unitId;
-        document.getElementById('editSightingDateTime').value = s.dateTime || getCurrentLocalDateTime();
-        document.getElementById('editSightingLocation').value = s.locationName || '';
-        document.getElementById('editSightingActivity').value = s.activity || 'Mainline Moving';
-        document.getElementById('editSightingLat').value = typeof s.lat === 'number' ? s.lat : '';
-        document.getElementById('editSightingLng').value = typeof s.lng === 'number' ? s.lng : '';
-        document.getElementById('editSightingNotes').value = s.consistNotes || '';
+  document.getElementById('locoModalTitle').textContent = `${unit.unitId} — Roster & Gallery`;
+  document.getElementById('lUnitId').value = unit.unitId;
+  currentPrimaryPhoto = displayPrimary;
+  document.getElementById('lPrimaryPreview').src = displayPrimary;
+  document.getElementById('lOwner').value = unit.owner || '';
+  document.getElementById('lBuilder').value = unit.builder || '';
+  document.getElementById('lModel').value = unit.model || '';
+  document.getElementById('lAxles').value = unit.axles || '';
+  document.getElementById('lEngine').value = unit.engine || '';
+  document.getElementById('lBuild').value = unit.build || '';
+  document.getElementById('lNotes').value = unit.notes || '';
 
-        editSightingPhotos = Array.isArray(s.photos) ? [...s.photos] : [];
-        renderEditSightingPhotos();
+  const q = encodeURIComponent(unit.unitId);
+  document.getElementById('lLookupLinks').innerHTML = `
+    <a class="btn" target="_blank" rel="noopener" href="https://www.rrpicturearchives.net/locoList.aspx?id=${encodeURIComponent(unit.mark)}&Page=1">RRPictureArchives (${unit.mark})</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/search?q=${q}+locomotive+roster+specs">Google Roster Search</a>
+    <a class="btn" target="_blank" rel="noopener" href="https://www.youtube.com/results?search_query=${q}+train">YouTube Videos</a>
+  `;
 
-        const modal = document.getElementById('editSightingModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
+  // Collect all photos across primary + all sightings (excluding placeholders if real photos exist)
+  const allPhotos = [displayPrimary, ...unitSightings.flatMap(s => s.photos || [])];
+  const realPhotos = [...new Set(allPhotos.filter(p => !isPlaceholderImage(p)))];
+  const galleryPhotos = realPhotos.length > 0 ? realPhotos : [displayPrimary];
 
-      function renderEditSightingPhotos() {
-        const grid = document.getElementById('editSightingPhotosGrid');
-        if (editSightingPhotos.length === 0) {
-          grid.innerHTML = '<p class="text-xs text-slate-500 col-span-full">No photos attached to this sighting.</p>';
-          return;
-        }
-        grid.innerHTML = editSightingPhotos
-          .map(
-            (url, idx) => `
-            <div class="relative rounded-lg overflow-hidden border border-slate-700 bg-slate-950">
-              <img src="${url}" class="w-full h-24 object-cover" />
-              <button type="button" data-idx="${idx}" class="js-remove-edit-photo absolute top-1 right-1 px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-bold shadow">
-                Remove
-              </button>
-            </div>
-          `
-          )
-          .join('');
-      }
+  const strip = document.getElementById('lGalleryStrip');
+  strip.innerHTML = galleryPhotos.map(p => `<img src="${p}" onclick="openLightbox('${p}')">`).join('');
 
-      /* ======================================================================
-         11. INTERACTIVE MAP PIN MODAL & LIGHTBOX
-         ====================================================================== */
-      function openMapPinModal(lat, lng, title) {
-        document.getElementById('mapPinModalTitle').textContent = title || 'Sighting Coordinates';
-        document.getElementById('mapPinModalCoords').textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
-        document.getElementById('mapPinExternalLink').href = `https://www.google.com/maps?q=${lat},${lng}`;
+  document.getElementById('locoModal').showModal();
+}
 
-        const modal = document.getElementById('mapPinModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+// Event Listeners
+document.addEventListener('DOMContentLoaded', async () => {
+  await openDB();
+  await seedIfEmpty();
+  await renderAll();
 
-        setTimeout(() => {
-          if (typeof L === 'undefined') return;
-          if (!modalMap) {
-            modalMap = L.map('modalLeafletMap').setView([lat, lng], 15);
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-              maxZoom: 19,
-              attribution: '&copy; OpenStreetMap'
-            }).addTo(modalMap);
-          } else {
-            modalMap.invalidateSize();
-            modalMap.setView([lat, lng], 15);
-          }
-          modalMap.eachLayer((layer) => {
-            if (layer instanceof L.Marker) modalMap.removeLayer(layer);
-          });
-          L.marker([lat, lng]).addTo(modalMap);
-        }, 80);
-      }
+  // Text Size Toggle
+  const savedScale = localStorage.getItem('locodex_scale') || 'normal';
+  applyScale(savedScale);
+  document.querySelectorAll('.size-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const sc = btn.dataset.scale;
+      localStorage.setItem('locodex_scale', sc);
+      applyScale(sc);
+    });
+  });
 
-      function openLightbox(src, caption) {
-        document.getElementById('lightboxImage').src = src;
-        document.getElementById('lightboxCaption').textContent = caption || '';
-        const modal = document.getElementById('lightboxModal');
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
+  function applyScale(sc) {
+    document.documentElement.classList.remove('scale-lg', 'scale-xl');
+    if (sc === 'lg') document.documentElement.classList.add('scale-lg');
+    if (sc === 'xl') document.documentElement.classList.add('scale-xl');
+    document.querySelectorAll('.size-btn').forEach(b => b.classList.toggle('active', b.dataset.scale === sc));
+  }
 
-      /* ======================================================================
-         12. JSON BACKUP EXPORT / IMPORT & CSV EXPORT
-         ====================================================================== */
-      function triggerDownload(content, filename, mimeType) {
-        const blob = new Blob([content], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-
-      async function exportFullBackupJson() {
-        const roster = await dbGetAll('roster');
-        const sightings = await dbGetAll('sightings');
-        const payload = {
-          app: 'LocoDex',
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          roster,
-          sightings
-        };
-        const stamp = new Date().toISOString().slice(0, 10);
-        triggerDownload(JSON.stringify(payload, null, 2), `locodex-full-backup-${stamp}.json`, 'application/json');
-        showToast(`Exported ${roster.length} roster units & ${sightings.length} sightings!`);
-      }
-
-      async function importFullBackupJson(file) {
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = async (e) => {
-          try {
-            const parsed = JSON.parse(e.target.result);
-            if (!parsed || !Array.isArray(parsed.roster) || !Array.isArray(parsed.sightings)) {
-              showToast('Invalid LocoDex backup file.');
-              return;
-            }
-
-            // Merge roster units
-            for (const unit of parsed.roster) {
-              if (unit && unit.unitId) {
-                const existing = await dbGet('roster', unit.unitId);
-                await dbPut('roster', existing ? { ...existing, ...unit } : unit);
-              }
-            }
-
-            // Merge sightings (avoid exact duplicates by unitId + dateTime + locationName)
-            const currentSightings = await dbGetAll('sightings');
-            const signatureSet = new Set(
-              currentSightings.map((s) => `${s.unitId}|${s.dateTime}|${s.locationName}`)
-            );
-            let addedCount = 0;
-            for (const s of parsed.sightings) {
-              if (!s || !s.unitId) continue;
-              const sig = `${s.unitId}|${s.dateTime}|${s.locationName}`;
-              if (!signatureSet.has(sig)) {
-                const clone = { ...s };
-                delete clone.id; // Let IndexedDB assign clean autoIncrement key
-                await dbPut('sightings', clone);
-                signatureSet.add(sig);
-                addedCount++;
-              }
-            }
-
-            await refreshAllDataAndViews();
-            showToast(`Imported backup! Added ${addedCount} new sighting(s).`);
-          } catch (err) {
-            console.error(err);
-            showToast('Failed to parse backup JSON.');
-          }
-        };
-        reader.readAsText(file);
-      }
-
-      async function exportSightingsCsv() {
-        const sightings = await dbGetAll('sightings');
-        const headers = ['DateTime', 'UnitID', 'LocationName', 'Latitude', 'Longitude', 'Activity', 'PhotoCount', 'ConsistNotes'];
-        const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-        const rows = sightings.map((s) =>
-          [
-            s.dateTime,
-            s.unitId,
-            s.locationName,
-            s.lat ?? '',
-            s.lng ?? '',
-            s.activity,
-            Array.isArray(s.photos) ? s.photos.length : 0,
-            s.consistNotes
-          ]
-            .map(esc)
-            .join(',')
-        );
-        const stamp = new Date().toISOString().slice(0, 10);
-        triggerDownload([headers.join(','), ...rows].join('\r\n'), `locodex-sightings-${stamp}.csv`, 'text/csv;charset=utf-8;');
-        showToast(`Exported ${sightings.length} sightings to CSV.`);
-      }
-
-      /* ======================================================================
-         13. REFRESH & TAB NAVIGATION
-         ====================================================================== */
-      async function refreshAllDataAndViews() {
-        rosterCache = await dbGetAll('roster');
-        sightingsCache = await dbGetAll('sightings');
-
-        document.getElementById('badgeRosterCount').textContent = rosterCache.length;
-        document.getElementById('badgeSightingsCount').textContent = sightingsCache.length;
-
-        checkLiveRosterMatch();
-        renderPhotoRoster();
-        renderSightingsTable();
-      }
-
-      function switchTab(tabName) {
-        document.querySelectorAll('.nav-tab').forEach((btn) => {
-          const isMatch = btn.getAttribute('data-tab') === tabName;
-          btn.className = isMatch
-            ? 'nav-tab min-h-[46px] px-3 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-amber-500 text-slate-950 shadow'
-            : 'nav-tab min-h-[46px] px-3 py-2.5 rounded-xl font-bold text-xs sm:text-sm transition flex items-center justify-center gap-2 bg-slate-900 text-slate-300 hover:bg-slate-800 border border-slate-800';
-        });
-
-        document.querySelectorAll('.view-section').forEach((sec) => {
-          sec.classList.toggle('hidden', sec.id !== `view-${tabName}`);
-        });
-
-        if (tabName === 'capture' && captureMap) {
-          setTimeout(() => captureMap.invalidateSize(), 60);
-        }
-      }
-
-      /* ======================================================================
-         14. INITIALIZE APP & BIND EVENTS
-         ====================================================================== */
-      document.addEventListener('DOMContentLoaded', async () => {
-        try {
-          await seedInitialDataIfEmpty();
-          await refreshAllDataAndViews();
-        } catch (err) {
-          console.error('Database init error:', err);
-          showToast('IndexedDB unavailable in this browser mode.');
-        }
-
-        // Set current timestamp & start GPS lookup immediately
-        document.getElementById('capDateTime').value = getCurrentLocalDateTime();
-        requestDeviceGps();
-
-        // Navigation tabs
-        document.querySelectorAll('.nav-tab').forEach((btn) => {
-          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
-        });
-
-        // Capture & Log inputs
-        document.getElementById('capRailroad').addEventListener('input', checkLiveRosterMatch);
-        document.getElementById('capRoadNumber').addEventListener('input', checkLiveRosterMatch);
-        document.getElementById('btnRefreshGps').addEventListener('click', requestDeviceGps);
-
-        document.getElementById('capLat').addEventListener('change', () => {
-          const lat = parseFloat(document.getElementById('capLat').value);
-          const lng = parseFloat(document.getElementById('capLng').value);
-          if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-            updateCoordinateInputs(lat, lng, null, 'Manual coordinates');
-          }
-        });
-        document.getElementById('capLng').addEventListener('change', () => {
-          const lat = parseFloat(document.getElementById('capLat').value);
-          const lng = parseFloat(document.getElementById('capLng').value);
-          if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-            updateCoordinateInputs(lat, lng, null, 'Manual coordinates');
-          }
-        });
-
-        // Sioux Falls presets
-        document.getElementById('sfLocationPresets').addEventListener('click', (e) => {
-          const btn = e.target.closest('.preset-loc-btn');
-          if (!btn) return;
-          document.getElementById('capLocationName').value = btn.getAttribute('data-name');
-        });
-
-        // Camera & Gallery photo inputs
-        document.getElementById('inputCameraCapture').addEventListener('change', (e) => {
-          handleCaptureFilesSelected(e.target.files);
-          e.target.value = '';
-        });
-        document.getElementById('inputGallerySelect').addEventListener('change', (e) => {
-          handleCaptureFilesSelected(e.target.files);
-          e.target.value = '';
-        });
-
-        // Queued photo actions (set primary / remove)
-        document.getElementById('captureThumbnailsGrid').addEventListener('click', (e) => {
-          const primBtn = e.target.closest('.btn-set-primary-queued');
-          if (primBtn) {
-            const idx = Number(primBtn.getAttribute('data-idx'));
-            queuedCapturePhotos = queuedCapturePhotos.map((p, i) => ({ ...p, isPrimary: i === idx }));
-            renderQueuedCapturePhotos();
-            return;
-          }
-          const remBtn = e.target.closest('.btn-remove-queued');
-          if (remBtn) {
-            const idx = Number(remBtn.getAttribute('data-idx'));
-            queuedCapturePhotos.splice(idx, 1);
-            if (queuedCapturePhotos.length > 0 && !queuedCapturePhotos.some((p) => p.isPrimary)) {
-              queuedCapturePhotos[0].isPrimary = true;
-            }
-            renderQueuedCapturePhotos();
-          }
-        });
-
-        document.getElementById('captureForm').addEventListener('submit', handleSaveCaptureSubmit);
-
-        // Roster filters
-        document.getElementById('rosterSearchInput').addEventListener('input', renderPhotoRoster);
-        document.getElementById('rosterFilterRr').addEventListener('change', renderPhotoRoster);
-        document.getElementById('rosterFilterModel').addEventListener('change', renderPhotoRoster);
-
-        // Sightings table filters
-        document.getElementById('sightingsSearchInput').addEventListener('input', renderSightingsTable);
-        document.getElementById('sightingsSortSelect').addEventListener('change', renderSightingsTable);
-
-        // Global delegated clicks for Roster Detail, Map Pins, Lightbox, and Sighting Edit/Delete
-        document.body.addEventListener('click', (e) => {
-          const rosterTrigger = e.target.closest('.js-open-roster-detail');
-          if (rosterTrigger) {
-            openRosterDetailModal(rosterTrigger.getAttribute('data-unit-id'), false);
-            return;
-          }
-
-          const mapPinTrigger = e.target.closest('.js-open-map-pin');
-          if (mapPinTrigger) {
-            const lat = parseFloat(mapPinTrigger.getAttribute('data-lat'));
-            const lng = parseFloat(mapPinTrigger.getAttribute('data-lng'));
-            const title = mapPinTrigger.getAttribute('data-title');
-            if (!Number.isNaN(lat) && !Number.isNaN(lng)) {
-              openMapPinModal(lat, lng, title);
-            }
-            return;
-          }
-
-          const lightboxImg = e.target.closest('.js-lightbox-img');
-          if (lightboxImg) {
-            openLightbox(lightboxImg.getAttribute('src'), lightboxImg.getAttribute('data-caption'));
-            return;
-          }
-
-          const editSightingBtn = e.target.closest('.js-edit-sighting');
-          if (editSightingBtn) {
-            openEditSightingModal(editSightingBtn.getAttribute('data-id'));
-            return;
-          }
-
-          const delSightingBtn = e.target.closest('.js-delete-sighting');
-          if (delSightingBtn) {
-            const id = Number(delSightingBtn.getAttribute('data-id'));
-            openConfirmDialog(
-              'Delete Sighting Record?',
-              'Are you sure you want to permanently delete this sighting entry and its attached photos?',
-              async () => {
-                await dbDelete('sightings', id);
-                await refreshAllDataAndViews();
-                showToast('Sighting deleted.');
-              }
-            );
-          }
-        });
-
-        // Roster Detail Modal controls
-        document.getElementById('btnCloseRosterModal').addEventListener('click', () => {
-          document.getElementById('rosterDetailModal').classList.add('hidden');
-          document.getElementById('rosterDetailModal').classList.remove('flex');
-        });
-
-        document.getElementById('btnToggleEditSpecs').addEventListener('click', () => {
-          if (!currentDetailUnitId) return;
-          const unit = rosterCache.find((u) => u.unitId === currentDetailUnitId);
-          if (!unit) return;
-          isEditingSpecs = !isEditingSpecs;
-          document.getElementById('btnToggleEditSpecs').textContent = isEditingSpecs ? 'Cancel Editing' : 'Edit Specs / Primary Photo';
-          renderRosterModalBody(unit);
-        });
-
-        // Edit Sighting Modal controls
-        const closeEditSighting = () => {
-          document.getElementById('editSightingModal').classList.add('hidden');
-          document.getElementById('editSightingModal').classList.remove('flex');
-        };
-        document.getElementById('btnCloseEditSighting').addEventListener('click', closeEditSighting);
-        document.getElementById('btnCancelEditSighting').addEventListener('click', closeEditSighting);
-
-        document.getElementById('editAddMorePhotos').addEventListener('change', async (e) => {
-          const files = e.target.files;
-          if (!files || files.length === 0) return;
-          for (let i = 0; i < files.length; i++) {
-            const compressed = await compressImageFile(files[i]);
-            editSightingPhotos.push(compressed);
-          }
-          renderEditSightingPhotos();
-          e.target.value = '';
-        });
-
-        document.getElementById('editSightingPhotosGrid').addEventListener('click', (e) => {
-          const rem = e.target.closest('.js-remove-edit-photo');
-          if (!rem) return;
-          editSightingPhotos.splice(Number(rem.getAttribute('data-idx')), 1);
-          renderEditSightingPhotos();
-        });
-
-        document.getElementById('editSightingForm').addEventListener('submit', async (e) => {
-          e.preventDefault();
-          const id = Number(document.getElementById('editSightingId').value);
-          const existing = await dbGet('sightings', id);
-          if (!existing) return;
-
-          const latVal = parseFloat(document.getElementById('editSightingLat').value);
-          const lngVal = parseFloat(document.getElementById('editSightingLng').value);
-
-          const updated = {
-            ...existing,
-            dateTime: document.getElementById('editSightingDateTime').value,
-            locationName: document.getElementById('editSightingLocation').value.trim(),
-            activity: document.getElementById('editSightingActivity').value,
-            lat: Number.isNaN(latVal) ? null : latVal,
-            lng: Number.isNaN(lngVal) ? null : lngVal,
-            consistNotes: document.getElementById('editSightingNotes').value.trim(),
-            photos: editSightingPhotos
-          };
-
-          await dbPut('sightings', updated);
-          await refreshAllDataAndViews();
-          closeEditSighting();
-          showToast(`Updated ${updated.unitId} sighting.`);
-        });
-
-        // Map Pin & Lightbox close buttons
-        document.getElementById('btnCloseMapPinModal').addEventListener('click', () => {
-          document.getElementById('mapPinModal').classList.add('hidden');
-          document.getElementById('mapPinModal').classList.remove('flex');
-        });
-        document.getElementById('btnCloseLightbox').addEventListener('click', () => {
-          document.getElementById('lightboxModal').classList.add('hidden');
-          document.getElementById('lightboxModal').classList.remove('flex');
-        });
-
-        // Confirm dialog buttons
-        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmDialog);
-        document.getElementById('btnConfirmProceed').addEventListener('click', async () => {
-          if (typeof confirmCallback === 'function') {
-            await confirmCallback();
-          }
-          closeConfirmDialog();
-        });
-
-        // Backup Export / Import buttons
-        document.getElementById('btnExportJson').addEventListener('click', exportFullBackupJson);
-        document.getElementById('btnExportCsv').addEventListener('click', exportSightingsCsv);
-        document.getElementById('btnImportJson').addEventListener('click', () => {
-          document.getElementById('fileImportInput').click();
-        });
-        document.getElementById('fileImportInput').addEventListener('change', (e) => {
-          importFullBackupJson(e.target.files && e.target.files[0]);
-          e.target.value = '';
-        });
+  // Navigation Tabs
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const target = btn.dataset.tab;
+      ['roster', 'sightings', 'table', 'sync'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = (t === target) ? 'block' : 'none';
       });
-    })();
-  </script>
+    });
+  });
+
+  document.getElementById('rosterSearch').addEventListener('input', renderAll);
+  document.getElementById('sightingSearch').addEventListener('input', renderAll);
+  document.getElementById('btnNewSighting').addEventListener('click', () => openSightingModal());
+  document.getElementById('btnAddLoco').addEventListener('click', () => openSightingModal());
+  document.getElementById('btnGrabGps').addEventListener('click', fillCurrentGps);
+
+  // Delegated clicks for Roster & Sightings
+  document.body.addEventListener('click', async (e) => {
+    const specBtn = e.target.closest('.btn-specs, .loco-card-img-wrap');
+    if (specBtn) {
+      openLocoModal(specBtn.dataset.unit);
+      return;
+    }
+    const catchBtn = e.target.closest('.btn-catch');
+    if (catchBtn) {
+      openSightingModal(null, catchBtn.dataset.mark, catchBtn.dataset.num);
+      return;
+    }
+    const editBtn = e.target.closest('.btn-edit-sighting');
+    if (editBtn) {
+      const sightings = await dbGetAll('sightings');
+      const found = sightings.find(s => s.id === editBtn.dataset.id);
+      if (found) openSightingModal(found);
+      return;
+    }
+    const delBtn = e.target.closest('.btn-del-sighting');
+    if (delBtn) {
+      if (confirm('Delete this sighting entry?')) {
+        await dbDelete('sightings', delBtn.dataset.id);
+        await renderAll();
+      }
+    }
+  });
+
+  // Sighting Photo Upload
+  document.getElementById('sPhotoInput').addEventListener('change', async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    // Remove placeholder if adding real photos
+    currentSightingPhotos = currentSightingPhotos.filter(p => !isPlaceholderImage(p));
+    for (const f of files) {
+      const compressed = await compressImage(f);
+      currentSightingPhotos.push(compressed);
+    }
+    renderSightingPhotoPreviews();
+    e.target.value = '';
+  });
+
+  // Save Sighting Form
+  document.getElementById('sightingForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const mark = document.getElementById('sMark').value.trim().toUpperCase();
+    const number = document.getElementById('sNumber').value.trim();
+    const unitId = `${mark} ${number}`;
+    const existingId = document.getElementById('sId').value;
+    const id = existingId || `${unitId.replace(/\s+/g, '-')}-${Date.now()}`;
+
+    const photosToSave = currentSightingPhotos.length
+      ? [...currentSightingPhotos]
+      : [makePlaceholderSvg(unitId, document.getElementById('sLocation').value)];
+
+    const sightingRecord = {
+      id,
+      unitId,
+      mark,
+      number,
+      dateTime: document.getElementById('sDateTime').value,
+      activity: document.getElementById('sActivity').value,
+      location: document.getElementById('sLocation').value.trim(),
+      lat: document.getElementById('sLat').value.trim(),
+      lon: document.getElementById('sLon').value.trim(),
+      notes: document.getElementById('sNotes').value.trim(),
+      photos: photosToSave,
+      isSeed: false
+    };
+    await dbPut('sightings', sightingRecord);
+
+    // Ensure Roster entry exists and upgrade its primary photo if it was still a placeholder
+    const roster = await dbGetAll('roster');
+    let unit = roster.find(r => r.unitId === unitId);
+    const firstReal = photosToSave.find(p => !isPlaceholderImage(p));
+    if (!unit) {
+      unit = {
+        unitId,
+        mark,
+        number,
+        owner: mark,
+        builder: '',
+        model: '',
+        axles: '',
+        engine: '',
+        build: '',
+        notes: '',
+        primaryPhoto: firstReal || photosToSave[0],
+        isSeed: false
+      };
+      await dbPut('roster', unit);
+    } else if (isPlaceholderImage(unit.primaryPhoto) && firstReal) {
+      unit.primaryPhoto = firstReal;
+      unit.isSeed = false;
+      await dbPut('roster', unit);
+    }
+
+    document.getElementById('sightingModal').close();
+    await renderAll();
+    showStatus(`Saved sighting for ${unitId}.`);
+  });
+
+  // Primary Photo Upload inside Loco Modal
+  document.getElementById('lPrimaryInput').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    currentPrimaryPhoto = await compressImage(file);
+    document.getElementById('lPrimaryPreview').src = currentPrimaryPhoto;
+    e.target.value = '';
+  });
+
+  // Save Roster Specs & Sync Placeholder Sightings
+  document.getElementById('locoForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const unitId = document.getElementById('lUnitId').value;
+    const roster = await dbGetAll('roster');
+    const unit = roster.find(r => r.unitId === unitId);
+    if (!unit) return;
+
+    unit.primaryPhoto = currentPrimaryPhoto;
+    unit.owner = document.getElementById('lOwner').value.trim();
+    unit.builder = document.getElementById('lBuilder').value.trim();
+    unit.model = document.getElementById('lModel').value.trim();
+    unit.axles = document.getElementById('lAxles').value.trim();
+    unit.engine = document.getElementById('lEngine').value.trim();
+    unit.build = document.getElementById('lBuild').value.trim();
+    unit.notes = document.getElementById('lNotes').value.trim();
+    unit.isSeed = false;
+    await dbPut('roster', unit);
+
+    // Also update any sighting for this unit that still has only placeholder images
+    if (!isPlaceholderImage(currentPrimaryPhoto)) {
+      const sightings = await dbGetAll('sightings');
+      for (const s of sightings) {
+        if (s.unitId === unitId && (!s.photos || s.photos.length === 0 || s.photos.every(isPlaceholderImage))) {
+          s.photos = [currentPrimaryPhoto];
+          s.isSeed = false;
+          await dbPut('sightings', s);
+        }
+      }
+    }
+
+    document.getElementById('locoModal').close();
+    await renderAll();
+    showStatus(`Updated roster & photos for ${unitId}.`);
+  });
+
+  document.getElementById('btnDeleteLoco').addEventListener('click', async () => {
+    const unitId = document.getElementById('lUnitId').value;
+    if (confirm(`Delete ${unitId} from your roster?`)) {
+      await dbDelete('roster', unitId);
+      document.getElementById('locoModal').close();
+      await renderAll();
+    }
+  });
+
+  // EXPORT JSON BACKUP (Bundles all roster & sighting photos cleanly)
+  document.getElementById('btnExportJson').addEventListener('click', async () => {
+    const roster = await dbGetAll('roster');
+    const sightings = await dbGetAll('sightings');
+    const payload = {
+      app: 'LocoDex',
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      roster,
+      sightings
+    };
+    const jsonStr = JSON.stringify(payload);
+    const blob = new Blob([jsonStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateTag = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `locodex-backup-${dateTag}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+
+    const photoCount = roster.filter(r => !isPlaceholderImage(r.primaryPhoto)).length +
+      sightings.reduce((sum, s) => sum + (s.photos || []).filter(p => !isPlaceholderImage(p)).length, 0);
+    showStatus(`Exported ${roster.length} locomotive(s), ${sightings.length} sighting(s), and ${photoCount} real photo(s).`);
+  });
+
+  // IMPORT JSON BACKUP (Replaces seed placeholders & merges cleanly)
+  document.getElementById('fileImportJson').addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const incomingRoster = Array.isArray(data.roster) ? data.roster : [];
+      const incomingSightings = Array.isArray(data.sightings) ? data.sightings : [];
+
+      if (incomingRoster.length === 0 && incomingSightings.length === 0) {
+        alert('This backup file appears empty.');
+        return;
+      }
+
+      // Remove untouched default seed records before merging imported data
+      const existingRoster = await dbGetAll('roster');
+      for (const r of existingRoster) {
+        if (r.isSeed && isPlaceholderImage(r.primaryPhoto)) {
+          await dbDelete('roster', r.unitId);
+        }
+      }
+      const existingSightings = await dbGetAll('sightings');
+      for (const s of existingSightings) {
+        if (s.isSeed && (!s.photos || s.photos.every(isPlaceholderImage))) {
+          await dbDelete('sightings', s.id);
+        }
+      }
+
+      // Upsert imported roster
+      for (const r of incomingRoster) {
+        await dbPut('roster', { ...r, isSeed: false });
+      }
+
+      // Upsert imported sightings (and ensure sighting photos inherit real primary photo if needed)
+      for (const s of incomingSightings) {
+        const matchingUnit = incomingRoster.find(r => r.unitId === s.unitId);
+        let photos = Array.isArray(s.photos) ? [...s.photos] : [];
+        if ((photos.length === 0 || photos.every(isPlaceholderImage)) && matchingUnit && !isPlaceholderImage(matchingUnit.primaryPhoto)) {
+          photos = [matchingUnit.primaryPhoto];
+        }
+        await dbPut('sightings', { ...s, photos, isSeed: false });
+      }
+
+      await renderAll();
+      const photoCount = incomingRoster.filter(r => !isPlaceholderImage(r.primaryPhoto)).length +
+        incomingSightings.reduce((sum, s) => sum + (s.photos || []).filter(p => !isPlaceholderImage(p)).length, 0);
+      showStatus(`Imported ${incomingRoster.length} locomotive(s), ${incomingSightings.length} sighting(s), and ${photoCount} photo(s).`);
+    } catch (err) {
+      alert('Could not read backup file: ' + err.message);
+    } finally {
+      e.target.value = '';
+    }
+  });
+
+  // EXPORT CSV
+  document.getElementById('btnExportCsv').addEventListener('click', async () => {
+    const sightings = await dbGetAll('sightings');
+    const headers = ['DateTime', 'UnitID', 'Location', 'Latitude', 'Longitude', 'Activity', 'Notes', 'PhotoCount'];
+    const rows = sightings.map(s => [
+      s.dateTime || '',
+      s.unitId || '',
+      (s.location || '').replace(/"/g, '""'),
+      s.lat || '',
+      s.lon || '',
+      (s.activity || '').replace(/"/g, '""'),
+      (s.notes || '').replace(/"/g, '""'),
+      (s.photos || []).filter(p => !isPlaceholderImage(p)).length
+    ].map(v => `"${v}"`).join(','));
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `locodex-sightings-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+});
+</script>
 </body>
 </html>
